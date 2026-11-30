@@ -4,21 +4,34 @@ import { createContext, useContext, useState, useEffect } from 'react';
 
 const ThemeContext = createContext();
 
+function applyTheme(theme)
+{
+    document.documentElement.dataset.theme = theme;
+}
+
 export const ThemeProvider = ({ children }) =>
 {
     const [theme, setTheme] = useState('light');
 
     useEffect(() =>
     {
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        setTheme(savedTheme);
+        let saved = null;
+        try { saved = localStorage.getItem('theme'); } catch { }
+
+        const initial = (saved === 'light' || saved === 'dark')
+            ? saved
+            : (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+        setTheme(initial);
+        applyTheme(initial);
     }, []);
 
     const toggleTheme = () =>
     {
         const newTheme = theme === 'light' ? 'dark' : 'light';
         setTheme(newTheme);
-        localStorage.setItem('theme', newTheme);
+        applyTheme(newTheme);
+        try { localStorage.setItem('theme', newTheme); } catch { }
     };
 
     return (
