@@ -1,17 +1,12 @@
 import { Spinner } from "react-bootstrap";
-import styles from "./styles/LoadMoreButton.module.css";
 
-const LoadMoreButton = ({ theme, text, onClick, isLoading }) =>
+const LoadMoreButton = ({ text, onClick, isLoading }) =>
 {
     return (
-        <div
-            data-theme={theme}
-            className={isLoading ? styles.buttonInactive : styles.buttonActive}
-            onClick={onClick}
-        >
+        <button type="button" className="ui-btn" onClick={onClick} disabled={isLoading}>
             {text}
-            {isLoading &&  <Spinner animation="border" size="sm" variant="secondary" style={{ marginLeft:'5px'}} />}
-        </div>
+            {isLoading && <Spinner animation="border" size="sm" variant="secondary" />}
+        </button>
     )
 }
 

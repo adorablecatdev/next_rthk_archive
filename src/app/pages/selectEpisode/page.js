@@ -1,20 +1,31 @@
 "use client"
 
 import axios from "axios";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import { getDateBeforeDays } from "../../utilities/DateTime";
-import { downloadSegments, getSegmentUrls, mergeSegments } from "../../utilities/DownloadUtil";
+import { useDownloads, getTaskKey } from "../../utilities/DownloadContext";
+import { usePlayer } from "../../utilities/PlayerContext";
+import { isValidChannel, isValidFolder, readEpisodeParams } from "../../utilities/Routes";
+import { getSeenEpisodes, markEpisodeSeen } from "../../utilities/EpisodeCheck";
 import Loading from "../../components/Loading";
 import styles from "./style.module.css";
+import Link from "next/link";
 import Navigation from "../../components/Navigation";
 import EpisodeItem from "../../components/EpisodeItem";
-import { Fade } from "react-bootstrap";
 import LoadMoreButton from "../../components/LoadMoreButton";
 import Error from "../../components/Error";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTheme } from "@/app/utilities/ThemeContext";
 import * as Icon from "react-bootstrap-icons";
 import { getStorageItem, setStorageItem } from "@/app/utilities/LocalStorage";
+import { getChannelName } from "@/app/utilities/Channels";
+
+// '2026-11' -> '2026年11月'
+function formatMonth(month)
+{
+    const [year, monthNumber] = month.split('-');
+    return `${year}年${Number(monthNumber)}月`;
+}
 
 const SelectEpisode = ({ }) =>
 {
@@ -33,14 +44,21 @@ const SelectEpisode = ({ }) =>
     const [showLoading, set_showLoading] = useState(false);
     const [isLoading5, set_isLoading5] = useState(false);
     const [isLoading10, set_isLoading10] = useState(false);
-    const [downloadProgress, set_downloadProgress] = useState({});
-    const isCancelDownloadRef = useRef({});
     const isCancelLoadingRef = useRef(false);
-    const downloadControllersRef = useRef({});
 
     const [bookmarks, set_bookmarks] = useState({});
 
     const { theme, toggleTheme } = useTheme();
+    // downloads live in the app-level provider, so they keep running when this page is left
+    const { tasks: downloadTasks, startDownload: startDownloadTask, startDownloads } = useDownloads();
+    const { current: playing, status: playStatus, play } = usePlayer();
+
+    // episodes newer than the last one the user saw for this program get a "new" badge
+    const [lastSeen, set_lastSeen] = useState(null);
+
+    // select several episodes and download them together
+    const [selectMode, set_selectMode] = useState(false);
+    const [selected, set_selected] = useState({});
 
     useEffect(() => 
     {
@@ -49,15 +67,6 @@ const SelectEpisode = ({ }) =>
         return () =>
         {
             isCancelLoadingRef.current = true;
-            Object.keys(isCancelDownloadRef.current).forEach((episode) =>
-            {
-                isCancelDownloadRef.current[episode] = true;
-            });
-
-            Object.keys(downloadControllersRef.current).forEach((episode) =>
-            {
-                downloadControllersRef.current[episode].abort();
-            });
         };
     }, []);
 
@@ -90,15 +99,24 @@ const SelectEpisode = ({ }) =>
         set_showLoading(true);
         try
         {
-            let new_program = searchParams.has('program') ? searchParams.get('program') : '';
-            let new_channel = searchParams.has('channel') ? searchParams.get('channel') : '';
-            let new_programName = searchParams.has('programName') ? searchParams.get('programName') : '';
-            let new_producer = searchParams.has('producer') ? searchParams.get('producer') : '';
+            const {
+                channel: new_channel,
+                program: new_program,
+                programName: new_programName,
+                producer: new_producer,
+            } = readEpisodeParams(searchParams);
 
             set_program(new_program);
             set_channel(new_channel);
             set_programName(new_programName);
             set_producer(new_producer);
+
+            // the link may have been edited by hand: do not build CDN URLs from unexpected values
+            if (!isValidChannel(new_channel) || !isValidFolder(new_program))
+            {
+                setHasMore(false);
+                return;
+            }
 
             const new_episodes = [];
             let tryCount = 0;
@@ -167,75 +185,59 @@ const SelectEpisode = ({ }) =>
         }
     }
 
-    async function startDownload(episode)
+    // what was the newest episode the last time the user opened this program?
+    useEffect(() =>
     {
-        // Create a new AbortController for this download
-        const abortController = new AbortController();
-        downloadControllersRef.current[episode] = abortController;
+        if (!program) return;
+        getSeenEpisodes().then((seen) => set_lastSeen(seen[program] ?? ''));
+    }, [program]);
 
-        // initial download
-        isCancelDownloadRef.current[episode] = false;
+    // remember the newest episode, so its badge is gone on the next visit
+    useEffect(() =>
+    {
+        if (program && episodes.length > 0 && lastSeen !== null)
+            markEpisodeSeen(program, episodes[0]);
+    }, [program, episodes, lastSeen]);
 
-        set_downloadProgress((prev) =>
-        {
-            const newState = { ...prev };
-            newState[episode] = 0;
-            return newState;
-        });
-
-        let segmentUrls;
-        let segmentFiles;
-
-        try
-        {
-            if (isCancelDownloadRef.current[episode] == false)
-                segmentUrls = await getSegmentUrls(abortController, channel, program, episode, isCancelDownloadRef);
-
-            if (isCancelDownloadRef.current[episode] == false)
-                segmentFiles = await downloadSegments(abortController, channel, program, episode, segmentUrls, isCancelDownloadRef, set_downloadProgress);
-
-            if (isCancelDownloadRef.current[episode] == false)
-                await mergeSegments(segmentFiles, episode, programName, isCancelDownloadRef);
-        } catch (error)
-        {
-            if (error.name === 'CanceledError' || error.name === 'AbortError')
-            {
-                console.log('Download cancelled for episode:', episode);
-            } else
-            {
-                console.error('Download error:', error);
-            }
-        }
-
-        // when download is finished
-        delete isCancelDownloadRef.current[episode];
-        delete downloadControllersRef.current[episode];
-
-        set_downloadProgress((prev) =>
-        {
-            const newState = { ...prev };
-            delete newState[episode];
-            return newState;
-        })
+    function playEpisode(episode)
+    {
+        play({ channel, program, programName, episode });
     }
 
-    async function cancelDownload(episode)
+    function toggleSelectMode()
     {
-        isCancelDownloadRef.current[episode] = true;
+        set_selectMode((on) => !on);
+        set_selected({});
+    }
 
-        // Abort the axios requests immediately
-        if (downloadControllersRef.current[episode])
+    function toggleSelected(episode)
+    {
+        set_selected((prev) =>
         {
-            downloadControllersRef.current[episode].abort();
-            delete downloadControllersRef.current[episode];
-        }
+            const next = { ...prev };
+            if (next[episode]) delete next[episode];
+            else next[episode] = true;
+            return next;
+        });
+    }
 
-        set_downloadProgress((prev) =>
-        {
-            const newState = { ...prev };
-            delete newState[episode];
-            return newState;
-        })
+    const selectedList = Object.keys(selected);
+
+    function downloadSelected()
+    {
+        if (selectedList.length === 0) return;
+
+        // oldest first, so a series downloads in order
+        const items = [...selectedList].sort().map((episode) => ({ channel, program, programName, episode }));
+        startDownloads(items);
+
+        set_selectMode(false);
+        set_selected({});
+    }
+
+    function startDownload(episode)
+    {
+        startDownloadTask({ channel, program, programName, episode });
     }
 
     async function onClickBookmarkBtn()
@@ -260,74 +262,124 @@ const SelectEpisode = ({ }) =>
         await setStorageItem('bookmarks', new_bookmarks);
     }
 
-    return (
+    const isBookmarked = program in bookmarks;
 
-        <div data-theme={theme} className={styles.container}>
+    return (
+        <>
             <Navigation currentLocation={'selectProgram'} theme={theme} toggleTheme={toggleTheme} />
             <Loading showLoading={showLoading} />
 
-            <Fade in={showContent}>
-                <div className={styles.contentContainer}>
+            <main className="app-main">
+                {/* PROGRAM DETAILS */}
+                <div className={styles.programHeader}>
+                    <Link href={`/pages/selectProgram?channel=${encodeURIComponent(channel)}`} className={styles.back} aria-label="返回節目列表">
+                        <Icon.ChevronLeft size={20} />
+                    </Link>
 
-                    {/* PROGRAM DETAILS */}
-                    <div className={styles.programDetails}>
-                        <div className={styles.programDetailsText}>
-                            <div className={styles.channel}>{channel}</div>
-                            <div className={styles.programName}>{programName}</div>
-                        </div>
-
-                        {program in bookmarks ?
-                            <Icon.BookmarkFill size={30} className={styles.bookmarkBtn} onClick={(e) => { onClickBookmarkBtn(); }} /> :
-                            <Icon.Bookmark size={30} className={styles.bookmarkBtn} onClick={(e) => { onClickBookmarkBtn(); }} />
-                        }
+                    <div className={styles.programText}>
+                        <span className={styles.channel}>{getChannelName(channel)}</span>
+                        <h1 className={styles.programName}>{programName}</h1>
+                        {producer && <span className={styles.producer}>{producer}</span>}
                     </div>
 
-                    {/* EPISODE LIST */}
-                    <div className={styles.episodeList} >
-                        {episodes && episodes.map((episode, index) =>
-                            <EpisodeItem
-                                key={index}
-                                theme={theme}
-                                episode={episode}
-                                onClickDownload={() => startDownload(episode)}
-                                onClickCancel={() => { cancelDownload(episode) }}
-                                downloadProgress={downloadProgress}
-                            />
-                        )}
-
-                        {episodes && episodes.length > 0 && (hasMore || showLoading) &&
-                            <div className={styles.loadMoreBtnDiv}>
-                                <LoadMoreButton
-                                    theme={theme}
-                                    text={'讀取更多 (5集)'}
-                                    onClick={() => { if (showLoading == false) { getEpisodeList(5); set_isLoading5(true) } }}
-                                    isLoading={isLoading5}
-                                />
-
-                                <LoadMoreButton
-                                    theme={theme}
-                                    text={'讀取更多 (10集)'}
-                                    onClick={() => { if (showLoading == false) { getEpisodeList(10); set_isLoading10(true) } }}
-                                    isLoading={isLoading10}
-                                />
-                            </div>
-                        }
-
-                        {!episodes || episodes.length == 0 &&
-                            <Error text={'找不到集數'} />
-                        }
-                    </div>
+                    <button
+                        type="button"
+                        className={`${styles.bookmarkBtn} ${isBookmarked ? styles.bookmarkBtnActive : ''}`}
+                        onClick={onClickBookmarkBtn}
+                        title={isBookmarked ? '取消收藏' : '收藏'}
+                        aria-label={isBookmarked ? '取消收藏' : '收藏'}
+                        aria-pressed={isBookmarked}
+                    >
+                        {isBookmarked ? <Icon.BookmarkFill size={22} /> : <Icon.Bookmark size={22} />}
+                    </button>
                 </div>
-            </Fade>
-        </div>
 
+                {/* EPISODE LIST */}
+                {episodes.length > 0 &&
+                    <div className={styles.listBar}>
+                        <span className={styles.listBarText}>
+                            {selectMode ? `已選擇 ${selectedList.length} 集` : `共 ${episodes.length} 集`}
+                        </span>
+
+                        <div className={styles.listBarBtns}>
+                            {selectMode &&
+                                <button type="button" className="ui-btn ui-btn-primary ui-btn-sm" onClick={downloadSelected} disabled={selectedList.length === 0}>
+                                    <Icon.Download size={16} />
+                                    下載所選
+                                </button>
+                            }
+                            <button type="button" className="ui-btn ui-btn-sm" onClick={toggleSelectMode}>
+                                {selectMode ? '取消' : '多選下載'}
+                            </button>
+                        </div>
+                    </div>
+                }
+
+                {episodes.length > 0 &&
+                    <div className={`${styles.episodeList} app-fadeIn`}>
+                        {episodes.map((episode, index) =>
+                        {
+                            const taskKey = getTaskKey(channel, program, episode);
+                            const isThisPlaying = playing?.key === taskKey;
+
+                            // episodes are newest first, so a new month starts when the 'YYYY-MM' changes
+                            const month = episode.slice(0, 7);
+                            const startsMonth = index === 0 || episodes[index - 1].slice(0, 7) !== month;
+
+                            return (
+                                <Fragment key={episode}>
+                                    {startsMonth &&
+                                        <div className={styles.monthHeader} role="heading" aria-level={2}>
+                                            <span className={styles.monthLabel}>{formatMonth(month)}</span>
+                                        </div>
+                                    }
+
+                                    <EpisodeItem
+                                        episode={episode}
+                                        task={downloadTasks[taskKey]}
+                                        isNew={!!lastSeen && episode > lastSeen}
+                                        isPlaying={isThisPlaying && playStatus === 'playing'}
+                                        isPlayLoading={isThisPlaying && playStatus === 'loading'}
+                                        selectMode={selectMode}
+                                        isSelected={!!selected[episode]}
+                                        onClickDownload={() => startDownload(episode)}
+                                        onClickPlay={() => playEpisode(episode)}
+                                        onToggleSelect={() => toggleSelected(episode)}
+                                    />
+                                </Fragment>
+                            );
+                        })}
+                    </div>
+                }
+
+                {episodes.length > 0 && (hasMore || showLoading) &&
+                    <div className="app-center">
+                        <LoadMoreButton
+                            text={'讀取更多 (5集)'}
+                            onClick={() => { if (showLoading == false) { getEpisodeList(5); set_isLoading5(true) } }}
+                            isLoading={isLoading5}
+                        />
+
+                        <LoadMoreButton
+                            text={'讀取更多 (10集)'}
+                            onClick={() => { if (showLoading == false) { getEpisodeList(10); set_isLoading10(true) } }}
+                            isLoading={isLoading10}
+                        />
+                    </div>
+                }
+
+                {showContent && !showLoading && episodes.length == 0 &&
+                    <Error text={'找不到集數'} />
+                }
+            </main>
+        </>
     );
 }
 
 const Com = ({ }) =>
 {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={null}>
             <SelectEpisode />
         </Suspense>
     )

@@ -1,15 +1,16 @@
 import styles from "./styles/ChannelButton.module.css";
 
-const ChannelButton = ({ theme, text, onClick, isSelected }) =>
+const ChannelButton = ({ text, onClick, isSelected }) =>
 {
     return (
-        <div
-            data-theme={theme}
-            className={isSelected ? styles.buttonSelected : styles.button}
+        <button
+            type="button"
+            className={isSelected ? styles.tabActive : styles.tab}
+            aria-pressed={isSelected}
             onClick={onClick}
         >
             {text}
-        </div>
+        </button>
     )
 }
 

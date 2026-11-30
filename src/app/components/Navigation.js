@@ -1,67 +1,51 @@
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import styles from "./styles/Navigation.module.css";
 import * as Icon from "react-bootstrap-icons";
-import { setStorageItem } from "../utilities/LocalStorage";
 
-const Navigation = ({ theme, toggleTheme }) =>
+const LINKS = [
+    { id: 'selectProgram', href: '/pages/selectProgram', label: '節目', icon: Icon.Broadcast },
+    { id: 'bookmark', href: '/pages/bookmark', label: '收藏', icon: Icon.Bookmark },
+    { id: 'instruction', href: '/pages/instruction', label: '教學', icon: Icon.QuestionCircle },
+];
+
+const Navigation = ({ currentLocation, theme, toggleTheme }) =>
 {
-    const router = useRouter();
-
-    // const toggleTheme = () =>
-    // {
-    //     const new_theme = theme === 'light' ? 'dark' : 'light';
-    //     set_theme(new_theme);
-    //     setStorageItem('theme', new_theme);
-    // };
-
     return (
-        <div data-theme={theme} className={styles.container}>
+        <header className={styles.header}>
+            <div className={styles.inner}>
+                <Link href="/" className={styles.brand} aria-label="香港電台節目重溫">
+                    <img className={styles.brandLogo} src="/image/rthk_logo.png" alt="" />
+                    <span className={styles.brandText}>香港電台節目重溫</span>
+                </Link>
 
-            <div className={styles.leftContainer}>
-                <HomeButton router={router} />
+                <nav className={styles.nav}>
+                    {LINKS.map(({ id, href, label, icon: LinkIcon }) =>
+                        <Link
+                            key={id}
+                            href={href}
+                            title={label}
+                            aria-label={label}
+                            aria-current={currentLocation === id ? 'page' : undefined}
+                            className={`${styles.link} ${currentLocation === id ? styles.linkActive : ''}`}
+                        >
+                            <LinkIcon size={18} />
+                            <span className={styles.linkLabel}>{label}</span>
+                        </Link>
+                    )}
+
+                    <button
+                        type="button"
+                        className={styles.themeBtn}
+                        onClick={toggleTheme}
+                        title={theme === 'dark' ? '切換至淺色模式' : '切換至深色模式'}
+                        aria-label={theme === 'dark' ? '切換至淺色模式' : '切換至深色模式'}
+                    >
+                        {theme === 'dark' ? <Icon.Sun size={18} /> : <Icon.Moon size={18} />}
+                    </button>
+                </nav>
             </div>
-
-            <div className={styles.rightContainer}>
-                <IconTheme
-                    icon={theme == 'light' ? (<Icon.Moon size={30} />) : (<Icon.Sun size={30} />)}
-                    onClick={toggleTheme}
-                />
-                <IconButton router={router} navigateTo={"pages/bookmark"} icon={(<Icon.Bookmark size={30} />)} />
-                {/* <IconButton router={router} navigateTo={"pages/setting"} icon={(<Icon.Gear size={30} />)} /> */}
-            </div>
-
-        </div>
+        </header>
     )
 }
 
 export default Navigation;
-
-const HomeButton = ({ router }) =>
-{
-    return (
-        <div className={styles.homeBtnContainer} onClick={() => { router.push("/") }}>
-            <img className={styles.homeBtnIcon} src={`/image/rthk_logo.png`} />
-            <div className={styles.homeBtnText}>
-                香港電台節目重溫
-            </div>
-        </div>
-    )
-}
-
-const IconTheme = ({ icon, onClick }) =>
-{
-    return (
-        <div className={styles.btnIcon} onClick={onClick}>
-            {icon}
-        </div>
-    )
-}
-
-const IconButton = ({ router, navigateTo, icon }) =>
-{
-    return (
-        <div className={styles.btnIcon} onClick={() => { router.push(`/${navigateTo}`) }}>
-            {icon}
-        </div>
-    )
-}

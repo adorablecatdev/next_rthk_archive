@@ -1,18 +1,22 @@
-
 import styles from "./styles/ProgramItem.module.css";
 import * as Icon from "react-bootstrap-icons";
 import { setStorageItem } from "../utilities/LocalStorage";
+import { episodeHref } from "../utilities/Routes";
 import Link from "next/link";
 
-const ProgramItem = ({ theme, key_in, program, bookmarks, set_bookmarks }) =>
+// Shared by the program list and the bookmark list.
+// `chip` is the small label shown above the title (latest date / channel name).
+const ProgramItem = ({ program, chip, isNew, bookmarks, set_bookmarks }) =>
 {
-    async function onClickBookmarkBtn(e, program)
+    const isBookmarked = program?.folder in bookmarks;
+
+    async function onClickBookmarkBtn(e)
     {
         e.stopPropagation();
 
         const new_bookmarks = { ...bookmarks };
 
-        if (program?.folder in new_bookmarks)
+        if (isBookmarked)
             delete new_bookmarks[program?.folder];
         else
         {
@@ -23,7 +27,6 @@ const ProgramItem = ({ theme, key_in, program, bookmarks, set_bookmarks }) =>
                 producer: program?.producer
             };
         }
-           
 
         set_bookmarks(new_bookmarks);
 
@@ -31,35 +34,26 @@ const ProgramItem = ({ theme, key_in, program, bookmarks, set_bookmarks }) =>
     }
 
     return (
-        <div
-            data-theme={theme}
-            key={key_in}
-            className={styles.mainContainer}
-        >
-            <Link
-                className={styles.leftContainer}
-                href={`/pages/selectEpisode?channel=${program?.channel}&program=${program?.folder}&programName=${program?.title}&producer=${program?.producer}`} state={{ program }}
-            >
-                <div className={styles.timeContainer}>
-                    {`${program?.latestDate}`}
-                </div>
-
-                <div className={styles.programNameAndPresenterContainer}>
-                    <div className={styles.programName}>
-                        {program?.title || '-'}
-                    </div>
-                    <div className={styles.presenter}>
-                        {program?.producer || '-'}
-                    </div>
-                </div>
+        <div className={styles.card}>
+            <Link className={styles.link} href={episodeHref(program)}>
+                <span className={styles.chipRow}>
+                    {chip && <span className={styles.chip}>{chip}</span>}
+                    {isNew && <span className={styles.newBadge}>有新集數</span>}
+                </span>
+                <span className={styles.name}>{program?.title || '-'}</span>
+                <span className={styles.producer}>{program?.producer || '-'}</span>
             </Link>
 
-            <div className={styles.bookmarkBtnContainer} onClick={(e) => { onClickBookmarkBtn(e, program); }}>
-                {program?.folder in bookmarks ?
-                    <Icon.BookmarkFill size={30} className={styles.bookmarkBtn} /> :
-                    <Icon.Bookmark size={30} className={styles.bookmarkBtn} />
-                }
-            </div>
+            <button
+                type="button"
+                className={`${styles.bookmarkBtn} ${isBookmarked ? styles.bookmarkBtnActive : ''}`}
+                onClick={onClickBookmarkBtn}
+                title={isBookmarked ? '取消收藏' : '收藏'}
+                aria-label={isBookmarked ? '取消收藏' : '收藏'}
+                aria-pressed={isBookmarked}
+            >
+                {isBookmarked ? <Icon.BookmarkFill size={22} /> : <Icon.Bookmark size={22} />}
+            </button>
         </div>
     )
 }

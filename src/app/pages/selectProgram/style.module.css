@@ -1,114 +1,123 @@
-.container[data-theme='light'] {
-    --background-color: var(--slate-50);
-    --text-color1: var(--slate-600);
-    --text-color2: var(--slate-500);
-    --button-color: white;
-    --border-color: var(--slate-200);
-    --item-background-color: white;
-    --progress-background: var(--slate-300);
-    --navigation-shadow: rgba(0, 0, 0, 0.1);
-    width: 100%;
-    height: 100dvh;
-    overflow: hidden;
-    background-color: var(--background-color);
+/* sticky channel tabs, sitting right under the header */
+.tabs {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 50;
+    margin: 0 calc(var(--page-gutter) * -1) 16px;
+    padding: 10px var(--page-gutter);
+    background: var(--header-bg);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--border);
 }
 
-.container[data-theme='dark']{
-    --background-color: var(--slate-800);
-    --text-color1: var(--slate-300);
-    --text-color2: var(--slate-400);
-    --button-color: black;
-    --border-color: var(--slate-500);
-    --item-background-color: black;
-    --progress-background: var(--slate-500);
-    --navigation-shadow: rgba(255, 255, 255, 0.1);
-    width: 100%;
-    height: 100dvh;
-    overflow: hidden;
-    background-color: var(--slate-800);
-} 
-
-.contentContainer {
-    width: 80%;
-    margin-left: 10%;
-    margin-right: 10%;
-    height: calc(100dvh - 60px);
+.searchBox {
+    position: relative;
     display: flex;
     flex-direction: row;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.searchIcon {
+    position: absolute;
+    left: 14px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.searchInput {
+    width: 100%;
+    height: 42px;
+    padding: 0 40px 0 38px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font: 400 15px/1 var(--font-sans);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* hide the browser's own clear (X) button, we draw our own */
+.searchInput {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.searchInput::-webkit-search-cancel-button,
+.searchInput::-webkit-search-decoration,
+.searchInput::-webkit-search-results-button,
+.searchInput::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+}
+
+.searchInput::-ms-clear {
+    display: none;
+}
+
+.searchInput::placeholder {
+    color: var(--text-muted);
+}
+
+.searchInput:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.searchClear {
+    position: absolute;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    display: flex;
     justify-content: center;
-    align-items: flex-start;
-    flex-wrap: nowrap;
-}
-
-.radioButtonContainer {
-    width: 20%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
     align-items: center;
-    padding: 10px;
-    border-right: 1px solid var(--border-color);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
 }
 
-.programList {
-    width: 80%;
-    overflow: auto;
-    height: calc(100dvh - 60px);
+.searchClear:hover {
+    background: var(--surface-muted);
+    color: var(--text);
+}
+
+.searchNote {
     display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
+    flex-direction: row;
     align-items: center;
-    padding: 10px;
+    gap: 10px;
+    margin-bottom: 12px;
+    color: var(--text-muted);
+    font-size: 14px;
 }
 
-.programList::-webkit-scrollbar {
-    height: 5px;
-    width: 5px;
-    border-radius: 4px;
-    border-radius: 4px;
+.searchSpinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: search-spin 0.7s linear infinite;
 }
 
-.programList::-webkit-scrollbar-track {
-    background: var(--slate-100);
-    border-radius: 4px;
-    border-radius: 4px;
-    border: 1px solid var(--slate-200);
+@keyframes search-spin {
+    to { transform: rotate(360deg); }
 }
 
-.programList::-webkit-scrollbar-thumb {
-    background: var(--slate-400);
-    border-radius: 4px;
+.tabsInner {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
 }
 
-.programList::-webkit-scrollbar-thumb:hover {
-    background: var(--slate-500);
-    border-radius: 4px;
-}
-
-@media screen and (max-width: 800px) {
-    .contentContainer {
-        width: 100%;
-        margin-left: 0%;
-        margin-right: 0%;
-        height: calc(100dvh - 50px);
-        flex-wrap: wrap;
-    }
-
-    .radioButtonContainer {
-        width: 100%;
-        height: 50px;
-        display: flex;
-        flex-direction: row;
-        justify-content: space-between;
-        align-items: center;
-        padding: 5px;
-        border-right: 0px solid black;
-    }
-
-    .programList {
-        width: 100%;
-        height: calc(100dvh - 100px);
-        padding: 5px;
-    }
+.tabsInner::-webkit-scrollbar {
+    display: none;
 }

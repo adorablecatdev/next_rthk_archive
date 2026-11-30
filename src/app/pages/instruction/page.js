@@ -1,95 +1,67 @@
 "use client"
 
-import Loading from "@/app/components/Loading";
 import Navigation from "@/app/components/Navigation";
 import { useTheme } from "@/app/utilities/ThemeContext";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
-import { Fade } from "react-bootstrap";
+import * as Icon from "react-bootstrap-icons";
 import styles from './style.module.css';
+
+const PLAYERS = [
+    {
+        os: 'Windows',
+        image: '/image/windows.png',
+        player: 'PotPlayer',
+        href: 'https://potplayer.daum.net/',
+    },
+    {
+        os: 'Android',
+        image: '/image/android.png',
+        player: 'MX Player',
+        href: 'https://play.google.com/store/apps/details?id=com.mxtech.videoplayer.ad&pcampaignid=web_share',
+    },
+    {
+        os: 'iOS',
+        image: '/image/ios.png',
+        player: 'VLC Player',
+        href: 'https://apps.apple.com/us/app/vlc-media-player/id650377962',
+    },
+];
 
 const Instruction = ({ }) =>
 {
-    const router = useRouter();
-    const searchParams = useSearchParams();
-
     const { theme, toggleTheme } = useTheme();
-    const [showContent, set_showContent] = useState(false);
-    const [showLoading, set_showLoading] = useState(false);
-
-    useEffect(() =>
-    {
-        initialize();
-    }, [])
-
-    async function initialize()
-    {
-        set_showLoading(false);
-        set_showContent(true);
-    }
-
 
     return (
-        <div data-theme={theme} className={styles.container}>
-            <Navigation currentLocation={'selectProgram'} theme={theme} toggleTheme={toggleTheme} />
-            <Loading showLoading={showLoading} />
+        <>
+            <Navigation currentLocation={'instruction'} theme={theme} toggleTheme={toggleTheme} />
 
-            <Fade in={showContent}>
-                <div className={styles.contentContainer}>
-                    <div className={styles.howToListenText}>
-                        如何開啟已下載的「TS」檔案
-                    </div>
-
-                    <div className={styles.cardContainer}>
-                        <div className={styles.howToListenCard}>
-                            <img src={`/image/windows.png`} className={styles.howToListenCardOsImage} />
-                            <Button
-                                router={router}
-                                navigateTo={'https://potplayer.daum.net/'}
-                                text={'Pot Player'}
-                            />
-                        </div>
-
-                        <div className={styles.howToListenCard}>
-                            <img src={`/image/android.png`} className={styles.howToListenCardOsImage} />
-                            <Button
-                                router={router}
-                                navigateTo={'https://play.google.com/store/apps/details?id=com.mxtech.videoplayer.ad&pcampaignid=web_share'}
-                                text={'MX Player'}
-                            />
-                        </div>
-
-                        <div className={styles.howToListenCard}>
-                            <img src={`/image/ios.png`} className={styles.howToListenCardOsImage} />
-                            <Button
-                                router={router}
-                                navigateTo={'https://apps.apple.com/us/app/vlc-media-player/id650377962'}
-                                text={'VLC Player'}
-                            />
-                        </div>
+            <main className="app-main app-fadeIn">
+                <div className="app-pageHead">
+                    <div>
+                        <h1 className="app-pageTitle">如何收聽</h1>
+                        <p className="app-pageSub">下載的節目為「TS」檔案，請使用以下播放器開啟</p>
                     </div>
                 </div>
-            </Fade>
-        </div>
+
+                <div className={styles.grid}>
+                    {PLAYERS.map(({ os, image, player, href }) =>
+                        <div key={os} className={styles.card}>
+                            <img src={image} className={styles.osImage} alt={os} />
+                            <div className={styles.os}>{os}</div>
+                            <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="ui-btn ui-btn-primary"
+                            >
+                                {player}
+                                <Icon.BoxArrowUpRight size={14} />
+                            </a>
+                        </div>
+                    )}
+                </div>
+            </main>
+        </>
     )
 }
 
-const Com = ({ }) =>
-{
-    return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <Instruction />
-        </Suspense>
-    )
-}
-
-export default Com;
-
-const Button = ({ router, navigateTo, text }) =>
-{
-    return (
-        <div className={styles.btnContainer} onClick={() => { window.open(`${navigateTo}`, '_blank'); }}>
-            {text}
-        </div>
-    )
-}
+export default Instruction;
