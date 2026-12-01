@@ -65,7 +65,7 @@ const Home = ({}) => {
                 </section>
 
                 <footer className={styles.footer}>
-                    <div>此網站內容均來自 rthk.hk · 版本 2.0.0</div>
+                    <div>此網站內容均來自 rthk.hk · 版本 2.1.0</div>
                     <div>
                         Copyright © 2026 Adorable Cat Dev
                         <a href="mailto:adorablecatdev@gmail.com" className={styles.mail} aria-label="電郵聯絡">
