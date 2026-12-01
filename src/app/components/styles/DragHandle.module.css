@@ -1,0 +1,23 @@
+.handle {
+    flex-shrink: 0;
+    align-self: stretch;
+    width: 34px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 0;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: grab;
+    touch-action: none; /* the browser must not scroll the page while the handle is dragged */
+}
+
+.handle:hover {
+    background: var(--surface-muted);
+    color: var(--text);
+}
+
+.handle:active {
+    cursor: grabbing;
+}

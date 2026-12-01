@@ -1,12 +1,15 @@
 // Loads hls.js, which desktop Chrome / Edge / Firefox need to play HLS streams.
 // Safari, iOS and most Android browsers play HLS natively, so they work without it.
-//
-// hls.js is NOT installed yet (package install was blocked in this session). After running
-//     npm install hls.js
-// replace the body below with:
-//     const mod = await import('hls.js');
-//     return mod.default;
+// Imported lazily so it only downloads when the user actually plays something.
 export default async function loadHls()
 {
-    return null;
+    try
+    {
+        const mod = await import('hls.js');
+        return mod.default;
+    }
+    catch
+    {
+        return null;
+    }
 }

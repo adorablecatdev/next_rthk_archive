@@ -19,6 +19,7 @@ import { useTheme } from "@/app/utilities/ThemeContext";
 import * as Icon from "react-bootstrap-icons";
 import { getStorageItem, setStorageItem } from "@/app/utilities/LocalStorage";
 import { getChannelName } from "@/app/utilities/Channels";
+import { BOOKMARKS_KEY, EPISODE_BOOKMARKS_KEY } from "@/app/utilities/Bookmarks";
 
 // '2026-11' -> '2026年11月'
 function formatMonth(month)
@@ -47,11 +48,12 @@ const SelectEpisode = ({ }) =>
     const isCancelLoadingRef = useRef(false);
 
     const [bookmarks, set_bookmarks] = useState({});
+    const [episodeBookmarks, set_episodeBookmarks] = useState({});
 
     const { theme, toggleTheme } = useTheme();
     // downloads live in the app-level provider, so they keep running when this page is left
     const { tasks: downloadTasks, startDownload: startDownloadTask, startDownloads } = useDownloads();
-    const { current: playing, status: playStatus, play } = usePlayer();
+    const { current: playing, status: playStatus, progress: playProgress, play } = usePlayer();
 
     // episodes newer than the last one the user saw for this program get a "new" badge
     const [lastSeen, set_lastSeen] = useState(null);
@@ -74,8 +76,10 @@ const SelectEpisode = ({ }) =>
     {
         await getEpisodeList(5);
 
-        const new_bookmarks = await getStorageItem('bookmarks');
+        const new_bookmarks = await getStorageItem(BOOKMARKS_KEY);
         set_bookmarks(new_bookmarks);
+
+        set_episodeBookmarks(await getStorageItem(EPISODE_BOOKMARKS_KEY));
     }
 
     async function checkUrl(url)
@@ -259,7 +263,21 @@ const SelectEpisode = ({ }) =>
 
         set_bookmarks(new_bookmarks);
 
-        await setStorageItem('bookmarks', new_bookmarks);
+        await setStorageItem(BOOKMARKS_KEY, new_bookmarks);
+    }
+
+    async function toggleEpisodeBookmark(episode)
+    {
+        const key = getTaskKey(channel, program, episode);
+        const next = { ...episodeBookmarks };
+
+        if (key in next)
+            delete next[key];
+        else
+            next[key] = { channel, program, programName, episode, createdAt: Date.now() };
+
+        set_episodeBookmarks(next);
+        await setStorageItem(EPISODE_BOOKMARKS_KEY, next);
     }
 
     const isBookmarked = program in bookmarks;
@@ -338,6 +356,9 @@ const SelectEpisode = ({ }) =>
                                         episode={episode}
                                         task={downloadTasks[taskKey]}
                                         isNew={!!lastSeen && episode > lastSeen}
+                                        progress={playProgress[taskKey]}
+                                        isBookmarked={taskKey in episodeBookmarks}
+                                        onToggleBookmark={() => toggleEpisodeBookmark(episode)}
                                         isPlaying={isThisPlaying && playStatus === 'playing'}
                                         isPlayLoading={isThisPlaying && playStatus === 'loading'}
                                         selectMode={selectMode}

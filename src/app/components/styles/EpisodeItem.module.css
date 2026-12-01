@@ -24,6 +24,64 @@
     min-width: 0;
 }
 
+/* edit mode of the bookmark list: the grip takes the card's left padding */
+.cardWithHandle {
+    padding-left: 0;
+}
+
+.cardWithHandle .info {
+    flex: 1;
+    padding-left: 6px;
+}
+
+.cardWithHandle .programName,
+.cardWithHandle .programLink {
+    max-width: 100%;
+}
+
+/* shown in the bookmark list, where episodes of different programs are mixed */
+.programName,
+.programLink {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--accent-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-decoration: none;
+}
+
+.programLink:hover {
+    text-decoration: underline;
+}
+
+.bookmarkBtn {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bookmarkBtn:hover {
+    background: var(--surface-muted);
+    color: var(--text);
+}
+
+.bookmarkBtnActive,
+.bookmarkBtnActive:hover {
+    color: var(--bookmark);
+}
+
 .date {
     color: var(--text);
     font-size: 16px;
@@ -72,6 +130,37 @@
     flex-direction: row;
     align-items: center;
     gap: 8px;
+}
+
+.playWrap {
+    position: relative;
+    display: flex;
+}
+
+/* progress ring drawn over the button's border; starts at 12 o'clock */
+.ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    transform: rotate(-90deg);
+}
+
+.ringTrack,
+.ringFill {
+    fill: none;
+    stroke-width: 3;
+}
+
+.ringTrack {
+    stroke: var(--track);
+}
+
+.ringFill {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.4s ease;
 }
 
 .playBtn {

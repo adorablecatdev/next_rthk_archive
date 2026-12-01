@@ -2,11 +2,13 @@ import styles from "./styles/ProgramItem.module.css";
 import * as Icon from "react-bootstrap-icons";
 import { setStorageItem } from "../utilities/LocalStorage";
 import { episodeHref } from "../utilities/Routes";
+import DragHandle from "./DragHandle";
 import Link from "next/link";
 
 // Shared by the program list and the bookmark list.
 // `chip` is the small label shown above the title (latest date / channel name).
-const ProgramItem = ({ program, chip, isNew, bookmarks, set_bookmarks }) =>
+// `dragHandle`: only given in the bookmark list's edit mode, where the card can be reordered (see SortableItem).
+const ProgramItem = ({ program, chip, isNew, bookmarks, set_bookmarks, dragHandle }) =>
 {
     const isBookmarked = program?.folder in bookmarks;
 
@@ -35,7 +37,9 @@ const ProgramItem = ({ program, chip, isNew, bookmarks, set_bookmarks }) =>
 
     return (
         <div className={styles.card}>
-            <Link className={styles.link} href={episodeHref(program)}>
+            {dragHandle && <DragHandle handle={dragHandle} label={program?.title} />}
+
+            <Link className={`${styles.link} ${dragHandle ? styles.linkWithHandle : ''}`} href={episodeHref(program)}>
                 <span className={styles.chipRow}>
                     {chip && <span className={styles.chip}>{chip}</span>}
                     {isNew && <span className={styles.newBadge}>有新集數</span>}
