@@ -1,9 +1,8 @@
-import * as Icon from "react-bootstrap-icons";
-import styles from "./styles/DragHandle.module.css";
+import * as Icon from 'react-bootstrap-icons';
+import styles from './styles/DragHandle.module.css';
 
 // The grip at the left edge of a card in the bookmark list's edit mode. `handle` comes from <SortableItem>.
-const DragHandle = ({ handle, label, className = '' }) =>
-{
+const DragHandle = ({ handle, label, className = '' }) => {
     return (
         <button
             type="button"

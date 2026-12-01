@@ -9,7 +9,7 @@
     padding: 10px var(--page-gutter) calc(10px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--border);
-    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.10);
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.1);
 }
 
 .raised {
@@ -69,7 +69,9 @@
     border: 0;
     border-radius: 50%;
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
 }
 
 .iconBtn {

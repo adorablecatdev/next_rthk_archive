@@ -1,8 +1,8 @@
-"use client"
+'use client';
 
-import Navigation from "@/app/components/Navigation";
-import { useTheme } from "@/app/utilities/ThemeContext";
-import * as Icon from "react-bootstrap-icons";
+import Navigation from '@/app/components/Navigation';
+import { useTheme } from '@/app/utilities/ThemeContext';
+import * as Icon from 'react-bootstrap-icons';
 import styles from './style.module.css';
 
 const PLAYERS = [
@@ -26,8 +26,7 @@ const PLAYERS = [
     },
 ];
 
-const Instruction = ({ }) =>
-{
+const Instruction = ({}) => {
     const { theme, toggleTheme } = useTheme();
 
     return (
@@ -43,25 +42,20 @@ const Instruction = ({ }) =>
                 </div>
 
                 <div className={styles.grid}>
-                    {PLAYERS.map(({ os, image, player, href }) =>
+                    {PLAYERS.map(({ os, image, player, href }) => (
                         <div key={os} className={styles.card}>
                             <img src={image} className={styles.osImage} alt={os} />
                             <div className={styles.os}>{os}</div>
-                            <a
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="ui-btn ui-btn-primary"
-                            >
+                            <a href={href} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-primary">
                                 {player}
                                 <Icon.BoxArrowUpRight size={14} />
                             </a>
                         </div>
-                    )}
+                    ))}
                 </div>
             </main>
         </>
-    )
-}
+    );
+};
 
 export default Instruction;

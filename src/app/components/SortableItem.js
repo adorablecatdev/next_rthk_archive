@@ -1,12 +1,13 @@
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 // Makes one card of the bookmark list draggable. Only used in edit mode.
 // `children` is a function receiving the drag handle props, to be given to <DragHandle> inside the card:
 // dragging starts from the grip only, so the card's own buttons / links keep working and touch scrolling is not hijacked.
-const SortableItem = ({ id, children }) =>
-{
-    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
+const SortableItem = ({ id, children }) => {
+    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+        id,
+    });
 
     const style = {
         transform: CSS.Translate.toString(transform),

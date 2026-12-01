@@ -2,9 +2,16 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
-    downloadSegments, getSegmentUrls, saveEpisode, getFileName,
-    pickSaveFile, pickSaveFolder, canStreamToDisk,
-    isAbortError, isTaskActive, MAX_RETRIES,
+    downloadSegments,
+    getSegmentUrls,
+    saveEpisode,
+    getFileName,
+    pickSaveFile,
+    pickSaveFolder,
+    canStreamToDisk,
+    isAbortError,
+    isTaskActive,
+    MAX_RETRIES,
 } from './DownloadUtil';
 import { putSegment, getSegment, getStoredIndexes, saveMeta, loadMeta, loadAllMeta, clearTask } from './SegmentStore';
 import DownloadManager from '../components/DownloadManager';
@@ -28,51 +35,47 @@ const STALE_MS = 3 * 24 * 60 * 60 * 1000;
 
 const DownloadContext = createContext(null);
 
-export function getTaskKey(channel, program, episode)
-{
+export function getTaskKey(channel, program, episode) {
     return `${channel}/${program}/${episode}`;
 }
 
-export const DownloadProvider = ({ children }) =>
-{
+export const DownloadProvider = ({ children }) => {
     const [tasks, set_tasks] = useState({});
     const [askLocation, set_askLocation] = useState(false);
     const [supportsPicker, set_supportsPicker] = useState(false);
 
-    const controllersRef = useRef({});   // key -> AbortController, for queued AND running downloads
-    const targetsRef = useRef({});       // key -> where to save (file / folder handle), or nothing
-    const queueRef = useRef([]);         // waiting downloads: { key, abortController, info }
+    const controllersRef = useRef({}); // key -> AbortController, for queued AND running downloads
+    const targetsRef = useRef({}); // key -> where to save (file / folder handle), or nothing
+    const queueRef = useRef([]); // waiting downloads: { key, abortController, info }
     const runningCountRef = useRef(0);
     const hasActiveRef = useRef(false);
 
     hasActiveRef.current = Object.values(tasks).some(isTaskActive);
 
     // setting + browser support (read after mount so the server and first client render match)
-    useEffect(() =>
-    {
+    useEffect(() => {
         set_supportsPicker(canStreamToDisk());
-        try { set_askLocation(localStorage.getItem('askSaveLocation') === '1'); } catch { }
+        try {
+            set_askLocation(localStorage.getItem('askSaveLocation') === '1');
+        } catch {}
     }, []);
 
-    function changeAskLocation(value)
-    {
+    function changeAskLocation(value) {
         set_askLocation(value);
-        try { localStorage.setItem('askSaveLocation', value ? '1' : '0'); } catch { }
+        try {
+            localStorage.setItem('askSaveLocation', value ? '1' : '0');
+        } catch {}
     }
 
     // downloads that were interrupted by a reload / closed tab come back as 'paused'
-    useEffect(() =>
-    {
+    useEffect(() => {
         let cancelled = false;
 
-        (async () =>
-        {
+        (async () => {
             const restored = {};
 
-            for (const meta of await loadAllMeta())
-            {
-                if (Date.now() - (meta.savedAt || 0) > STALE_MS)
-                {
+            for (const meta of await loadAllMeta()) {
+                if (Date.now() - (meta.savedAt || 0) > STALE_MS) {
                     await clearTask(meta.key);
                     continue;
                 }
@@ -86,25 +89,24 @@ export const DownloadProvider = ({ children }) =>
                     programName: meta.programName,
                     episode: meta.episode,
                     status: 'paused',
-                    progress: Math.floor(stored.size * 100 / meta.segmentUrls.length),
+                    progress: Math.floor((stored.size * 100) / meta.segmentUrls.length),
                     retryAttempt: 0,
                     retryMax: MAX_RETRIES,
                 };
             }
 
-            if (!cancelled && Object.keys(restored).length > 0)
-                set_tasks((prev) => ({ ...restored, ...prev }));
+            if (!cancelled && Object.keys(restored).length > 0) set_tasks((prev) => ({ ...restored, ...prev }));
         })();
 
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // Reloading or closing the tab stops running downloads: the browser asks the user to confirm.
     // (The wording of that prompt is fixed by the browser.)
-    useEffect(() =>
-    {
-        const onBeforeUnload = (e) =>
-        {
+    useEffect(() => {
+        const onBeforeUnload = (e) => {
             if (!hasActiveRef.current) return;
             e.preventDefault();
             e.returnValue = '';
@@ -114,17 +116,14 @@ export const DownloadProvider = ({ children }) =>
         return () => window.removeEventListener('beforeunload', onBeforeUnload);
     }, []);
 
-    function isDownloading(key)
-    {
+    function isDownloading(key) {
         const controller = controllersRef.current[key];
         return !!controller && !controller.signal.aborted;
     }
 
     // Starts queued downloads until every slot is taken.
-    function pump()
-    {
-        while (runningCountRef.current < MAX_CONCURRENT_DOWNLOADS && queueRef.current.length > 0)
-        {
+    function pump() {
+        while (runningCountRef.current < MAX_CONCURRENT_DOWNLOADS && queueRef.current.length > 0) {
             const entry = queueRef.current.shift();
 
             // cancelled (or replaced) while waiting
@@ -132,25 +131,22 @@ export const DownloadProvider = ({ children }) =>
                 continue;
 
             runningCountRef.current++;
-            runDownload(entry).finally(() =>
-            {
+            runDownload(entry).finally(() => {
                 runningCountRef.current--;
                 pump();
             });
         }
     }
 
-    async function runDownload({ key, abortController, info, target })
-    {
+    async function runDownload({ key, abortController, info, target }) {
         const { channel, program, programName, episode } = info;
 
         // Updates are ignored once this download was cancelled/replaced, so a late
         // callback from an old download can never bring a removed task back.
         const isCurrent = () => controllersRef.current[key] === abortController && !abortController.signal.aborted;
-        const updateTask = (patch) =>
-        {
+        const updateTask = (patch) => {
             if (!isCurrent()) return;
-            set_tasks((prev) => prev[key] ? { ...prev, [key]: { ...prev[key], ...patch } } : prev);
+            set_tasks((prev) => (prev[key] ? { ...prev, [key]: { ...prev[key], ...patch } } : prev));
         };
 
         updateTask({ status: 'preparing' });
@@ -160,20 +156,22 @@ export const DownloadProvider = ({ children }) =>
 
         let failed = false;
 
-        try
-        {
+        try {
             // an unfinished download of this episode (retry / resume) already knows its segment list
             let segmentUrls = (await loadMeta(key))?.segmentUrls;
 
-            if (!segmentUrls)
-            {
+            if (!segmentUrls) {
                 segmentUrls = await getSegmentUrls(abortController, channel, program, episode, onRetry);
                 await saveMeta({ key, channel, program, programName, episode, segmentUrls, savedAt: Date.now() });
             }
 
             // segments already stored (earlier attempt, or before a reload) are not downloaded again
             const stored = await getStoredIndexes(key);
-            updateTask({ status: 'downloading', retryAttempt: 0, progress: Math.floor(stored.size * 100 / segmentUrls.length) });
+            updateTask({
+                status: 'downloading',
+                retryAttempt: 0,
+                progress: Math.floor((stored.size * 100) / segmentUrls.length),
+            });
 
             await downloadSegments(abortController, channel, program, episode, segmentUrls, {
                 shouldSkip: (index) => stored.has(index),
@@ -182,26 +180,23 @@ export const DownloadProvider = ({ children }) =>
                 onRetry,
             });
 
-            if (isCurrent())
-            {
+            if (isCurrent()) {
                 updateTask({ status: 'merging', progress: 100 });
 
-                await saveEpisode({
-                    count: segmentUrls.length,
-                    getSegment: (index) => getSegment(key, index),
-                    fileName: getFileName(programName, episode),
-                    target,
-                }, () => !isCurrent());
+                await saveEpisode(
+                    {
+                        count: segmentUrls.length,
+                        getSegment: (index) => getSegment(key, index),
+                        fileName: getFileName(programName, episode),
+                        target,
+                    },
+                    () => !isCurrent()
+                );
             }
-        }
-        catch (error)
-        {
-            if (isAbortError(error))
-            {
+        } catch (error) {
+            if (isAbortError(error)) {
                 console.log('Download cancelled:', key);
-            }
-            else
-            {
+            } else {
                 console.error('Download error:', error);
                 failed = true;
             }
@@ -210,8 +205,7 @@ export const DownloadProvider = ({ children }) =>
         delete targetsRef.current[key];
 
         // cancelled, or a newer download of the same episode owns the state now
-        if (controllersRef.current[key] !== abortController)
-        {
+        if (controllersRef.current[key] !== abortController) {
             // cancelled: drop what is still stored (a late segment may have been written after the cancel)
             if (!controllersRef.current[key]) await clearTask(key);
             return;
@@ -219,23 +213,19 @@ export const DownloadProvider = ({ children }) =>
 
         delete controllersRef.current[key];
 
-        if (!failed) await clearTask(key);   // on failure the segments stay, so a retry resumes
+        if (!failed) await clearTask(key); // on failure the segments stay, so a retry resumes
 
-        set_tasks((prev) =>
-        {
+        set_tasks((prev) => {
             if (!prev[key]) return prev;
 
             const newState = { ...prev };
-            if (failed)
-                newState[key] = { ...prev[key], status: 'error' };
-            else
-                delete newState[key];
+            if (failed) newState[key] = { ...prev[key], status: 'error' };
+            else delete newState[key];
             return newState;
         });
     }
 
-    function enqueue(item, target)
-    {
+    function enqueue(item, target) {
         const { channel, program, programName, episode } = item;
         const key = getTaskKey(channel, program, episode);
 
@@ -268,18 +258,17 @@ export const DownloadProvider = ({ children }) =>
     // items: [{ channel, program, programName, episode }]. Also used to retry / resume a task.
     // When "ask where to save" is on (Chrome / Edge): one item -> save dialog, several -> one folder.
     // Call it straight from a click handler: the browser only allows those dialogs right after a click.
-    async function startDownloads(items)
-    {
+    async function startDownloads(items) {
         const fresh = items.filter((item) => !isDownloading(getTaskKey(item.channel, item.program, item.episode)));
         if (fresh.length === 0) return;
 
         let target = null;
 
-        if (askLocation && supportsPicker)
-        {
-            target = fresh.length === 1
-                ? await pickSaveFile(getFileName(fresh[0].programName, fresh[0].episode))
-                : await pickSaveFolder();
+        if (askLocation && supportsPicker) {
+            target =
+                fresh.length === 1
+                    ? await pickSaveFile(getFileName(fresh[0].programName, fresh[0].episode))
+                    : await pickSaveFolder();
 
             if (target?.cancelled) return;
         }
@@ -287,22 +276,19 @@ export const DownloadProvider = ({ children }) =>
         fresh.forEach((item) => enqueue(item, target));
     }
 
-    function startDownload(item)
-    {
+    function startDownload(item) {
         return startDownloads([item]);
     }
 
     // Removes a task and everything stored for it (cancel a running one, or dismiss a failed / paused one).
-    function cancelDownload(key)
-    {
+    function cancelDownload(key) {
         // Abort the axios requests (and any retry wait) immediately.
         // A queued download is skipped by pump(); a running one frees its slot when it unwinds.
         controllersRef.current[key]?.abort();
         delete controllersRef.current[key];
         delete targetsRef.current[key];
 
-        set_tasks((prev) =>
-        {
+        set_tasks((prev) => {
             if (!prev[key]) return prev;
             const newState = { ...prev };
             delete newState[key];
@@ -313,8 +299,7 @@ export const DownloadProvider = ({ children }) =>
     }
 
     // retry a failed task / resume a paused one
-    function resumeDownload(key)
-    {
+    function resumeDownload(key) {
         const task = tasks[key];
         if (task) return startDownloads([task]);
     }

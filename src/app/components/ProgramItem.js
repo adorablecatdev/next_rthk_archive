@@ -1,32 +1,28 @@
-import styles from "./styles/ProgramItem.module.css";
-import * as Icon from "react-bootstrap-icons";
-import { setStorageItem } from "../utilities/LocalStorage";
-import { episodeHref } from "../utilities/Routes";
-import DragHandle from "./DragHandle";
-import Link from "next/link";
+import styles from './styles/ProgramItem.module.css';
+import * as Icon from 'react-bootstrap-icons';
+import { setStorageItem } from '../utilities/LocalStorage';
+import { episodeHref } from '../utilities/Routes';
+import DragHandle from './DragHandle';
+import Link from 'next/link';
 
 // Shared by the program list and the bookmark list.
 // `chip` is the small label shown above the title (latest date / channel name).
 // `dragHandle`: only given in the bookmark list's edit mode, where the card can be reordered (see SortableItem).
-const ProgramItem = ({ program, chip, isNew, bookmarks, set_bookmarks, dragHandle }) =>
-{
+const ProgramItem = ({ program, chip, isNew, bookmarks, set_bookmarks, dragHandle }) => {
     const isBookmarked = program?.folder in bookmarks;
 
-    async function onClickBookmarkBtn(e)
-    {
+    async function onClickBookmarkBtn(e) {
         e.stopPropagation();
 
         const new_bookmarks = { ...bookmarks };
 
-        if (isBookmarked)
-            delete new_bookmarks[program?.folder];
-        else
-        {
+        if (isBookmarked) delete new_bookmarks[program?.folder];
+        else {
             new_bookmarks[program?.folder] = {
                 channel: program?.channel,
                 title: program?.title,
                 folder: program?.folder,
-                producer: program?.producer
+                producer: program?.producer,
             };
         }
 
@@ -59,7 +55,7 @@ const ProgramItem = ({ program, chip, isNew, bookmarks, set_bookmarks, dragHandl
                 {isBookmarked ? <Icon.BookmarkFill size={22} /> : <Icon.Bookmark size={22} />}
             </button>
         </div>
-    )
-}
+    );
+};
 
 export default ProgramItem;

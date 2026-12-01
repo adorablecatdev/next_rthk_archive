@@ -1,14 +1,13 @@
-import styles from "./styles/EpisodeItem.module.css";
-import * as Icon from "react-bootstrap-icons";
-import Link from "next/link";
-import { isTaskActive } from "../utilities/DownloadUtil";
-import DragHandle from "./DragHandle";
+import styles from './styles/EpisodeItem.module.css';
+import * as Icon from 'react-bootstrap-icons';
+import Link from 'next/link';
+import { isTaskActive } from '../utilities/DownloadUtil';
+import DragHandle from './DragHandle';
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 // '2026-11-29' -> '星期日'
-function getWeekday(episode)
-{
+function getWeekday(episode) {
     const [year, month, day] = episode.split('-').map(Number);
     const date = new Date(year, month - 1, day);
     return isNaN(date.getTime()) ? '' : `星期${WEEKDAYS[date.getDay()]}`;
@@ -25,25 +24,32 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 // isBookmarked / onToggleBookmark: the bookmark button (hidden when no handler is given).
 // dragHandle: given in the bookmark list's edit mode; the tile then only shows the grip, the info and the bookmark button.
 const EpisodeItem = ({
-    episode, task, isNew, progress,
-    programName, programHref,
-    isPlaying, isPlayLoading,
-    isBookmarked, onToggleBookmark,
+    episode,
+    task,
+    isNew,
+    progress,
+    programName,
+    programHref,
+    isPlaying,
+    isPlayLoading,
+    isBookmarked,
+    onToggleBookmark,
     dragHandle,
-    selectMode, isSelected,
-    onClickDownload, onClickPlay, onToggleSelect,
-}) =>
-{
+    selectMode,
+    isSelected,
+    onClickDownload,
+    onClickPlay,
+    onToggleSelect,
+}) => {
     const isDownloading = isTaskActive(task);
 
     const isDone = !!progress?.done;
     const hasProgress = !!progress && !isDone && progress.time >= 5 && progress.duration > 0;
     const fraction = hasProgress ? Math.min(progress.time / progress.duration, 1) : 0;
     const playLabel = isPlaying ? '暫停' : hasProgress ? '繼續收聽' : '收聽';
-    const downloadLabel = !isDownloading ? (task ? '繼續' : '下載') : (task.status === 'queued' ? '排隊中' : '下載中');
+    const downloadLabel = !isDownloading ? (task ? '繼續' : '下載') : task.status === 'queued' ? '排隊中' : '下載中';
 
-    if (selectMode)
-    {
+    if (selectMode) {
         return (
             <button
                 type="button"
@@ -52,9 +58,7 @@ const EpisodeItem = ({
                 disabled={isDownloading}
                 aria-pressed={isSelected}
             >
-                <span className={styles.checkbox}>
-                    {isSelected && <Icon.CheckLg size={16} />}
-                </span>
+                <span className={styles.checkbox}>{isSelected && <Icon.CheckLg size={16} />}</span>
                 <span className={styles.info}>
                     <span className={styles.date}>{episode}</span>
                     <span className={styles.weekday}>{isDownloading ? '下載中' : getWeekday(episode)}</span>
@@ -65,7 +69,7 @@ const EpisodeItem = ({
 
     const bookmarkLabel = isBookmarked ? '取消收藏此集' : '收藏此集';
 
-    const bookmarkButton = onToggleBookmark &&
+    const bookmarkButton = onToggleBookmark && (
         <button
             type="button"
             className={`${styles.bookmarkBtn} ${isBookmarked ? styles.bookmarkBtnActive : ''}`}
@@ -75,16 +79,22 @@ const EpisodeItem = ({
             aria-pressed={!!isBookmarked}
         >
             {isBookmarked ? <Icon.BookmarkFill size={20} /> : <Icon.Bookmark size={20} />}
-        </button>;
+        </button>
+    );
 
     return (
         <div className={`${styles.card} ${dragHandle ? styles.cardWithHandle : ''}`}>
             {dragHandle && <DragHandle handle={dragHandle} label={`${programName || ''} ${episode}`} />}
 
             <div className={styles.info}>
-                {programName && (programHref && !dragHandle
-                    ? <Link href={programHref} className={styles.programLink}>{programName}</Link>
-                    : <span className={styles.programName}>{programName}</span>)}
+                {programName &&
+                    (programHref && !dragHandle ? (
+                        <Link href={programHref} className={styles.programLink}>
+                            {programName}
+                        </Link>
+                    ) : (
+                        <span className={styles.programName}>{programName}</span>
+                    ))}
                 <span className={styles.date}>
                     {episode}
                     {isNew && <span className={styles.newBadge}>新</span>}
@@ -94,7 +104,7 @@ const EpisodeItem = ({
 
             {/* edit mode: only the bookmark button is left, so the tile is easy to grab and drop */}
             <div className={styles.actions}>
-                {!dragHandle &&
+                {!dragHandle && (
                     <>
                         <span className={styles.playWrap}>
                             <button
@@ -104,22 +114,28 @@ const EpisodeItem = ({
                                 title={playLabel}
                                 aria-label={`${playLabel} ${episode}`}
                             >
-                                {isPlayLoading
-                                    ? <span className={styles.spinner} />
-                                    : isPlaying ? <Icon.PauseFill size={18} /> : <Icon.PlayFill size={20} />}
+                                {isPlayLoading ? (
+                                    <span className={styles.spinner} />
+                                ) : isPlaying ? (
+                                    <Icon.PauseFill size={18} />
+                                ) : (
+                                    <Icon.PlayFill size={20} />
+                                )}
                             </button>
 
-                            {hasProgress &&
+                            {hasProgress && (
                                 <svg className={styles.ring} viewBox="0 0 38 38" aria-hidden="true">
                                     <circle className={styles.ringTrack} cx="19" cy="19" r={RING_RADIUS} />
                                     <circle
                                         className={styles.ringFill}
-                                        cx="19" cy="19" r={RING_RADIUS}
+                                        cx="19"
+                                        cy="19"
+                                        r={RING_RADIUS}
                                         strokeDasharray={RING_LENGTH}
                                         strokeDashoffset={RING_LENGTH * (1 - fraction)}
                                     />
                                 </svg>
-                            }
+                            )}
                         </span>
 
                         <button
@@ -133,12 +149,12 @@ const EpisodeItem = ({
                             <span>{downloadLabel}</span>
                         </button>
                     </>
-                }
+                )}
 
                 {bookmarkButton}
             </div>
         </div>
-    )
-}
+    );
+};
 
 export default EpisodeItem;

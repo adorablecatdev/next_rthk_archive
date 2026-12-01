@@ -4,8 +4,7 @@ export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 export const SKIP_SECONDS = 10;
 
 // 75 -> '1:15', 3725 -> '1:02:05'
-export function formatTime(seconds)
-{
+export function formatTime(seconds) {
     if (!isFinite(seconds) || seconds < 0) seconds = 0;
 
     const h = Math.floor(seconds / 3600);

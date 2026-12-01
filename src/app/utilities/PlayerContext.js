@@ -19,37 +19,35 @@ const PlayerContext = createContext(null);
 const RATE_STORAGE_KEY = 'playbackRate';
 const PROGRESS_STORAGE_KEY = 'playbackProgress';
 
-const SAVE_INTERVAL_MS = 5000;   // how often the position is written while playing
-const DONE_MARGIN = 15;          // within this many seconds of the end counts as "finished"
-const MIN_RESUME = 5;            // do not bother resuming from the first few seconds
-const MAX_ENTRIES = 500;         // keep the saved history from growing forever
+const SAVE_INTERVAL_MS = 5000; // how often the position is written while playing
+const DONE_MARGIN = 15; // within this many seconds of the end counts as "finished"
+const MIN_RESUME = 5; // do not bother resuming from the first few seconds
+const MAX_ENTRIES = 500; // keep the saved history from growing forever
 
-export function getPlaylistUrl(channel, program, episode)
-{
+export function getPlaylistUrl(channel, program, episode) {
     return `https://rthkaod2022.akamaized.net/m4a/radio/archive/${channel}/${program}/m4a/${episode.replaceAll('-', '')}.m4a/index_0_a.m3u8`;
 }
 
-export const PlayerProvider = ({ children }) =>
-{
+export const PlayerProvider = ({ children }) => {
     const audioRef = useRef(null);
     const hlsRef = useRef(null);
     const loadTokenRef = useRef(0);
 
     // playback position saving
-    const trackRef = useRef(null);            // key of the episode loaded in the <audio>
-    const loadedRef = useRef(false);          // metadata of that episode is in, safe to read currentTime
-    const pendingResumeRef = useRef(0);       // seconds to jump to once metadata is in
+    const trackRef = useRef(null); // key of the episode loaded in the <audio>
+    const loadedRef = useRef(false); // metadata of that episode is in, safe to read currentTime
+    const pendingResumeRef = useRef(0); // seconds to jump to once metadata is in
     const lastSaveRef = useRef(0);
     const progressRef = useRef({});
 
     // automatic retry (same policy as downloads): while it runs the status stays 'loading',
     // 'error' is only shown once every retry has failed
-    const itemRef = useRef(null);             // the episode being played, needed to reload it
+    const itemRef = useRef(null); // the episode being played, needed to reload it
     const retryCountRef = useRef(0);
     const retryTimerRef = useRef(null);
-    const retryingRef = useRef(false);        // a failure happened and playback has not resumed yet
-    const retryAtRef = useRef(0);             // position to come back to
-    const mediaRecoveredRef = useRef(false);  // hls.js recoverMediaError() already tried for this failure
+    const retryingRef = useRef(false); // a failure happened and playback has not resumed yet
+    const retryAtRef = useRef(0); // position to come back to
+    const mediaRecoveredRef = useRef(false); // hls.js recoverMediaError() already tried for this failure
 
     const [current, set_current] = useState(null);
     const [status, set_status] = useState('idle');
@@ -61,8 +59,7 @@ export const PlayerProvider = ({ children }) =>
     const { tasks } = useDownloads();
     const hasDownloadBar = Object.keys(tasks).length > 0;
 
-    function destroyHls()
-    {
+    function destroyHls() {
         hlsRef.current?.destroy();
         hlsRef.current = null;
     }
@@ -70,56 +67,51 @@ export const PlayerProvider = ({ children }) =>
     useEffect(() => () => destroyHls(), []);
 
     // restore the saved playback history and the last used speed
-    useEffect(() =>
-    {
-        getStorageItem(PROGRESS_STORAGE_KEY).then((saved) =>
-        {
+    useEffect(() => {
+        getStorageItem(PROGRESS_STORAGE_KEY).then((saved) => {
             // anything saved while this was loading is newer than what was on disk
             progressRef.current = { ...saved, ...progressRef.current };
             set_progress(progressRef.current);
         });
 
-        try
-        {
+        try {
             const savedRate = Number(localStorage.getItem(RATE_STORAGE_KEY));
             if (PLAYBACK_RATES.includes(savedRate)) applyRate(savedRate);
-        }
-        catch { }
+        } catch {}
 
         // the tab may be closed or backgrounded without a pause event
-        const onHide = () => { if (document.visibilityState === 'hidden') saveProgress(); };
+        const onHide = () => {
+            if (document.visibilityState === 'hidden') saveProgress();
+        };
         document.addEventListener('visibilitychange', onHide);
         window.addEventListener('pagehide', saveProgress);
-        return () =>
-        {
+        return () => {
             document.removeEventListener('visibilitychange', onHide);
             window.removeEventListener('pagehide', saveProgress);
         };
     }, []);
 
     // `defaultPlaybackRate` survives audio.load() when the next episode starts; `playbackRate` alone is reset
-    function applyRate(next)
-    {
+    function applyRate(next) {
         const audio = audioRef.current;
-        if (audio)
-        {
+        if (audio) {
             audio.defaultPlaybackRate = next;
             audio.playbackRate = next;
         }
         set_rate(next);
     }
 
-    function changeRate(next)
-    {
+    function changeRate(next) {
         if (!PLAYBACK_RATES.includes(next)) return;
         applyRate(next);
-        try { localStorage.setItem(RATE_STORAGE_KEY, String(next)); } catch { }
+        try {
+            localStorage.setItem(RATE_STORAGE_KEY, String(next));
+        } catch {}
     }
 
     // Writes the position of the loaded episode. Does nothing until its metadata is in (and a resume
     // jump has been applied), otherwise the 0:00 of a freshly loaded episode would overwrite the saved spot.
-    function saveProgress()
-    {
+    function saveProgress() {
         const audio = audioRef.current;
         const key = trackRef.current;
         if (!audio || !key || !loadedRef.current) return;
@@ -138,8 +130,7 @@ export const PlayerProvider = ({ children }) =>
         };
 
         const keys = Object.keys(next);
-        if (keys.length > MAX_ENTRIES)
-        {
+        if (keys.length > MAX_ENTRIES) {
             keys.sort((a, b) => next[a].updatedAt - next[b].updatedAt);
             for (const oldKey of keys.slice(0, keys.length - MAX_ENTRIES)) delete next[oldKey];
         }
@@ -149,16 +140,14 @@ export const PlayerProvider = ({ children }) =>
         setStorageItem(PROGRESS_STORAGE_KEY, next);
     }
 
-    async function play(item)
-    {
+    async function play(item) {
         const audio = audioRef.current;
         if (!audio) return;
 
         const key = `${item.channel}/${item.program}/${item.episode}`;
 
         // same episode: just toggle
-        if (current?.key === key && status !== 'error')
-        {
+        if (current?.key === key && status !== 'error') {
             toggle();
             return;
         }
@@ -190,25 +179,21 @@ export const PlayerProvider = ({ children }) =>
     }
 
     // Attaches the stream to the <audio> and starts it. Used for the first load and for every retry.
-    async function startLoad(item, token, resumeAt)
-    {
+    async function startLoad(item, token, resumeAt) {
         const audio = audioRef.current;
         if (!audio || !item) return;
 
         const url = getPlaylistUrl(item.channel, item.program, item.episode);
 
-        try
-        {
+        try {
             const Hls = await loadHls();
             if (token !== loadTokenRef.current) return;
 
-            if (Hls?.isSupported())
-            {
+            if (Hls?.isSupported()) {
                 // startPosition makes hls.js fetch the right part straight away (no blip of the opening)
                 const hls = new Hls(resumeAt > 0 ? { startPosition: resumeAt } : {});
                 hlsRef.current = hls;
-                hls.on(Hls.Events.ERROR, (event, data) =>
-                {
+                hls.on(Hls.Events.ERROR, (event, data) => {
                     // non-fatal problems are handled by hls.js itself (it retries single segments)
                     if (!data.fatal || token !== loadTokenRef.current) return;
 
@@ -217,13 +202,9 @@ export const PlayerProvider = ({ children }) =>
                 });
                 hls.loadSource(url);
                 hls.attachMedia(audio);
-            }
-            else if (audio.canPlayType('application/vnd.apple.mpegurl'))
-            {
+            } else if (audio.canPlayType('application/vnd.apple.mpegurl')) {
                 audio.src = url;
-            }
-            else
-            {
+            } else {
                 // this browser cannot play HLS at all: retrying will not help
                 retryingRef.current = false;
                 set_status('error');
@@ -231,26 +212,20 @@ export const PlayerProvider = ({ children }) =>
             }
 
             await audio.play();
-        }
-        catch (error)
-        {
+        } catch (error) {
             if (token !== loadTokenRef.current) return;
 
-            if (error?.name === 'NotAllowedError')
-            {
+            if (error?.name === 'NotAllowedError') {
                 // the browser refused to start on its own: let the user press play
                 retryingRef.current = false;
                 set_status('paused');
-            }
-            else if (error?.name !== 'AbortError')
-            {
+            } else if (error?.name !== 'AbortError') {
                 scheduleRetry(token);
             }
         }
     }
 
-    function resetRetry()
-    {
+    function resetRetry() {
         clearTimeout(retryTimerRef.current);
         retryTimerRef.current = null;
         retryCountRef.current = 0;
@@ -261,16 +236,14 @@ export const PlayerProvider = ({ children }) =>
 
     // Playback failed: wait RETRY_DELAY_MS, then load the episode again from where it stopped,
     // up to MAX_RETRIES times. The status stays 'loading' meanwhile; only the last failure shows 'error'.
-    function scheduleRetry(token)
-    {
+    function scheduleRetry(token) {
         if (token !== loadTokenRef.current || !trackRef.current) return;
-        if (retryTimerRef.current) return;   // already waiting for the next attempt
+        if (retryTimerRef.current) return; // already waiting for the next attempt
 
         const audio = audioRef.current;
         if (!audio) return;
 
-        if (retryCountRef.current >= MAX_RETRIES)
-        {
+        if (retryCountRef.current >= MAX_RETRIES) {
             retryingRef.current = false;
             destroyHls();
             set_status('error');
@@ -295,8 +268,7 @@ export const PlayerProvider = ({ children }) =>
         audio.removeAttribute('src');
         audio.load();
 
-        retryTimerRef.current = setTimeout(() =>
-        {
+        retryTimerRef.current = setTimeout(() => {
             retryTimerRef.current = null;
             if (token !== loadTokenRef.current) return;
             startLoad(itemRef.current, token, retryAtRef.current);
@@ -304,13 +276,11 @@ export const PlayerProvider = ({ children }) =>
     }
 
     // A decoding problem: first let hls.js try to recover in place, then fall back to a full reload.
-    function handleMediaError(token)
-    {
+    function handleMediaError(token) {
         if (token !== loadTokenRef.current || !trackRef.current || retryTimerRef.current) return;
 
         const hls = hlsRef.current;
-        if (hls && !mediaRecoveredRef.current)
-        {
+        if (hls && !mediaRecoveredRef.current) {
             mediaRecoveredRef.current = true;
             hls.recoverMediaError();
             return;
@@ -319,14 +289,12 @@ export const PlayerProvider = ({ children }) =>
         scheduleRetry(token);
     }
 
-    function toggle()
-    {
+    function toggle() {
         const audio = audioRef.current;
         if (!audio || !current) return;
 
         // failed after all retries: pressing play starts over
-        if (status === 'error')
-        {
+        if (status === 'error') {
             play(current);
             return;
         }
@@ -334,20 +302,18 @@ export const PlayerProvider = ({ children }) =>
         // reconnecting: nothing to play or pause yet
         if (retryingRef.current) return;
 
-        if (audio.paused) audio.play().catch(() => { });
+        if (audio.paused) audio.play().catch(() => {});
         else audio.pause();
     }
 
-    function seek(seconds)
-    {
+    function seek(seconds) {
         const audio = audioRef.current;
         if (!audio || !isFinite(seconds)) return;
         const target = Math.max(0, Math.min(seconds, audio.duration || seconds));
         set_time(target); // show the new position now instead of waiting for the next timeupdate
 
         // while reconnecting there is nothing to seek in: remember it for the reload
-        if (retryingRef.current)
-        {
+        if (retryingRef.current) {
             retryAtRef.current = target;
             pendingResumeRef.current = target;
             return;
@@ -356,14 +322,12 @@ export const PlayerProvider = ({ children }) =>
         audio.currentTime = target;
     }
 
-    function skip(delta)
-    {
+    function skip(delta) {
         const audio = audioRef.current;
         if (audio) seek(audio.currentTime + delta);
     }
 
-    function stop()
-    {
+    function stop() {
         saveProgress();
         trackRef.current = null;
         loadedRef.current = false;
@@ -374,8 +338,7 @@ export const PlayerProvider = ({ children }) =>
         loadTokenRef.current++;
         const audio = audioRef.current;
         destroyHls();
-        if (audio)
-        {
+        if (audio) {
             audio.pause();
             audio.removeAttribute('src');
             audio.load();
@@ -387,12 +350,10 @@ export const PlayerProvider = ({ children }) =>
     }
 
     // lock screen / headset / keyboard media keys
-    useEffect(() =>
-    {
+    useEffect(() => {
         if (!('mediaSession' in navigator)) return;
 
-        if (!current)
-        {
+        if (!current) {
             navigator.mediaSession.metadata = null;
             return;
         }
@@ -404,21 +365,21 @@ export const PlayerProvider = ({ children }) =>
         });
 
         const handlers = {
-            play: () => audioRef.current?.play().catch(() => { }),
+            play: () => audioRef.current?.play().catch(() => {}),
             pause: () => audioRef.current?.pause(),
             seekbackward: () => skip(-SKIP_SECONDS),
             seekforward: () => skip(SKIP_SECONDS),
         };
 
-        for (const [action, handler] of Object.entries(handlers))
-        {
-            try { navigator.mediaSession.setActionHandler(action, handler); } catch { }
+        for (const [action, handler] of Object.entries(handlers)) {
+            try {
+                navigator.mediaSession.setActionHandler(action, handler);
+            } catch {}
         }
     }, [current]);
 
     const audioEvents = {
-        onLoadedMetadata: (e) =>
-        {
+        onLoadedMetadata: (e) => {
             const audio = e.currentTarget;
             const resumeAt = pendingResumeRef.current;
             pendingResumeRef.current = 0;
@@ -429,14 +390,12 @@ export const PlayerProvider = ({ children }) =>
 
             if (trackRef.current) loadedRef.current = true;
         },
-        onPlaying: () =>
-        {
+        onPlaying: () => {
             retryingRef.current = false;
             mediaRecoveredRef.current = false;
             set_status('playing');
         },
-        onPause: () =>
-        {
+        onPause: () => {
             // pausing caused by tearing the stream down for a retry is not a user pause
             if (retryingRef.current) return;
 
@@ -444,13 +403,11 @@ export const PlayerProvider = ({ children }) =>
             saveProgress();
         },
         onWaiting: () => set_status((s) => (s === 'playing' ? 'loading' : s)),
-        onEnded: () =>
-        {
+        onEnded: () => {
             set_status('paused');
             saveProgress();
         },
-        onTimeUpdate: (e) =>
-        {
+        onTimeUpdate: (e) => {
             const position = e.currentTarget.currentTime;
             set_time(position);
             if (Date.now() - lastSaveRef.current >= SAVE_INTERVAL_MS) saveProgress();
@@ -459,15 +416,13 @@ export const PlayerProvider = ({ children }) =>
             if (retryCountRef.current > 0 && !retryingRef.current && position >= retryAtRef.current + 3)
                 retryCountRef.current = 0;
         },
-        onDurationChange: (e) =>
-        {
+        onDurationChange: (e) => {
             // keep the last known length while reconnecting, so the progress bar does not collapse
             const length = e.currentTarget.duration;
             if (isFinite(length)) set_duration(length);
             else if (!retryingRef.current) set_duration(0);
         },
-        onError: () =>
-        {
+        onError: () => {
             // with hls.js the same failure arrives through its own ERROR event: handling both would skip its recovery
             if (hlsRef.current) return;
             handleMediaError(loadTokenRef.current);
@@ -479,7 +434,7 @@ export const PlayerProvider = ({ children }) =>
             {children}
             <audio ref={audioRef} preload="none" {...audioEvents} />
             {current && <div aria-hidden="true" style={{ height: 84 }} />}
-            {current &&
+            {current && (
                 <MiniPlayer
                     current={current}
                     status={status}
@@ -493,7 +448,7 @@ export const PlayerProvider = ({ children }) =>
                     onRate={changeRate}
                     onClose={stop}
                 />
-            }
+            )}
         </PlayerContext.Provider>
     );
 };

@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import { Spinner } from "react-bootstrap";
-import * as Icon from "react-bootstrap-icons";
-import { PLAYBACK_RATES, SKIP_SECONDS, formatTime } from "../utilities/PlayerFormat";
-import styles from "./styles/MiniPlayer.module.css";
+import { useEffect, useRef, useState } from 'react';
+import { Spinner } from 'react-bootstrap';
+import * as Icon from 'react-bootstrap-icons';
+import { PLAYBACK_RATES, SKIP_SECONDS, formatTime } from '../utilities/PlayerFormat';
+import styles from './styles/MiniPlayer.module.css';
 
 // `raised`: the download task bar is showing, so on mobile sit above it.
-const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, onSeek, onSkip, onRate, onClose }) =>
-{
+const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, onSeek, onSkip, onRate, onClose }) => {
     const isError = status === 'error';
 
     // While dragging, the thumb follows the finger (`scrub`) and the real seek happens once on release.
@@ -14,22 +13,19 @@ const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, o
     const [scrub, set_scrub] = useState(null);
     const draggingRef = useRef(false);
 
-    function commitScrub()
-    {
+    function commitScrub() {
         draggingRef.current = false;
         if (scrub === null) return;
         onSeek(scrub);
         set_scrub(null);
     }
 
-    function handleChange(e)
-    {
+    function handleChange(e) {
         const value = Number(e.target.value);
         set_scrub(value);
 
         // keyboard / assistive tech: no drag in progress, so apply straight away
-        if (!draggingRef.current)
-        {
+        if (!draggingRef.current) {
             onSeek(value);
             set_scrub(null);
         }
@@ -41,30 +37,25 @@ const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, o
     const [menuOpen, set_menuOpen] = useState(false);
     const rateWrapRef = useRef(null);
 
-    useEffect(() =>
-    {
+    useEffect(() => {
         if (!menuOpen) return;
 
-        const onPointerDown = (e) =>
-        {
+        const onPointerDown = (e) => {
             if (!rateWrapRef.current?.contains(e.target)) set_menuOpen(false);
         };
-        const onKeyDown = (e) =>
-        {
+        const onKeyDown = (e) => {
             if (e.key === 'Escape') set_menuOpen(false);
         };
 
         document.addEventListener('pointerdown', onPointerDown);
         document.addEventListener('keydown', onKeyDown);
-        return () =>
-        {
+        return () => {
             document.removeEventListener('pointerdown', onPointerDown);
             document.removeEventListener('keydown', onKeyDown);
         };
     }, [menuOpen]);
 
-    function chooseRate(value)
-    {
+    function chooseRate(value) {
         onRate(value);
         set_menuOpen(false);
     }
@@ -80,15 +71,36 @@ const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, o
                 </div>
 
                 <div className={styles.controls}>
-                    <button type="button" className={styles.iconBtn} onClick={() => onSkip(-SKIP_SECONDS)} aria-label={`倒帶 ${SKIP_SECONDS} 秒`} title={`倒帶 ${SKIP_SECONDS} 秒`}>
+                    <button
+                        type="button"
+                        className={styles.iconBtn}
+                        onClick={() => onSkip(-SKIP_SECONDS)}
+                        aria-label={`倒帶 ${SKIP_SECONDS} 秒`}
+                        title={`倒帶 ${SKIP_SECONDS} 秒`}
+                    >
                         <Icon.SkipBackwardFill size={18} />
                     </button>
-                    <button type="button" className={styles.playBtn} onClick={onToggle} aria-label={status === 'playing' ? '暫停' : '播放'}>
-                        {status === 'loading'
-                            ? <Spinner animation="border" size="sm" />
-                            : status === 'playing' ? <Icon.PauseFill size={22} /> : <Icon.PlayFill size={24} />}
+                    <button
+                        type="button"
+                        className={styles.playBtn}
+                        onClick={onToggle}
+                        aria-label={status === 'playing' ? '暫停' : '播放'}
+                    >
+                        {status === 'loading' ? (
+                            <Spinner animation="border" size="sm" />
+                        ) : status === 'playing' ? (
+                            <Icon.PauseFill size={22} />
+                        ) : (
+                            <Icon.PlayFill size={24} />
+                        )}
                     </button>
-                    <button type="button" className={styles.iconBtn} onClick={() => onSkip(SKIP_SECONDS)} aria-label={`快進 ${SKIP_SECONDS} 秒`} title={`快進 ${SKIP_SECONDS} 秒`}>
+                    <button
+                        type="button"
+                        className={styles.iconBtn}
+                        onClick={() => onSkip(SKIP_SECONDS)}
+                        aria-label={`快進 ${SKIP_SECONDS} 秒`}
+                        title={`快進 ${SKIP_SECONDS} 秒`}
+                    >
                         <Icon.SkipForwardFill size={18} />
                     </button>
 
@@ -105,7 +117,7 @@ const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, o
                             {rate}×
                         </button>
 
-                        {menuOpen &&
+                        {menuOpen && (
                             <div className={styles.rateMenu} role="menu" aria-label="播放速度">
                                 {PLAYBACK_RATES.map((value) => (
                                     <button
@@ -121,10 +133,16 @@ const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, o
                                     </button>
                                 ))}
                             </div>
-                        }
+                        )}
                     </div>
 
-                    <button type="button" className={styles.iconBtn} onClick={onClose} aria-label="關閉播放器" title="關閉">
+                    <button
+                        type="button"
+                        className={styles.iconBtn}
+                        onClick={onClose}
+                        aria-label="關閉播放器"
+                        title="關閉"
+                    >
                         <Icon.XLg size={16} />
                     </button>
                 </div>
@@ -140,7 +158,9 @@ const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, o
                     step={1}
                     value={Math.min(shownTime, duration || 0)}
                     disabled={!duration}
-                    onPointerDown={() => { draggingRef.current = true; }}
+                    onPointerDown={() => {
+                        draggingRef.current = true;
+                    }}
                     onPointerUp={commitScrub}
                     onPointerCancel={commitScrub}
                     onBlur={commitScrub}
