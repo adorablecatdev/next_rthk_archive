@@ -29,6 +29,11 @@
     border-radius: var(--radius-md);
 }
 
+/* edit mode of the bookmark list: the grip sits to the left of the link */
+.linkWithHandle {
+    padding-left: 6px;
+}
+
 .chip {
     padding: 2px 10px;
     border-radius: 999px;

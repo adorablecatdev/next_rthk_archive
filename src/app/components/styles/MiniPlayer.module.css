@@ -116,10 +116,73 @@
     text-align: right;
 }
 
+.rateBtn {
+    min-width: 40px;
+    height: 32px;
+    margin: 0 2px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--surface-muted);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.rateWrap {
+    position: relative;
+}
+
+/* opens upwards: the player sits at the bottom of the screen */
+.rateMenu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    z-index: 1;
+    min-width: 112px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+}
+
+.rateItem {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    cursor: pointer;
+}
+
+.rateItem:hover {
+    background: var(--surface-muted);
+}
+
+.rateItemOn {
+    color: var(--accent-text);
+    font-weight: 600;
+}
+
 .seek {
     flex: 1;
     min-width: 0;
     height: 18px;
+    touch-action: none; /* keep the browser from taking over a horizontal drag mid-scrub */
     accent-color: var(--accent);
     cursor: pointer;
 }
