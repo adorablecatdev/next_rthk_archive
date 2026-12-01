@@ -1,5 +1,5 @@
 
-async function GET(req)
+async function GET()
 {
     const now = new Date();
     console.log(`Function ran at ${now.toISOString()}`);

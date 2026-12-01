@@ -55,11 +55,6 @@ const Bookmark = ({ }) =>
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     );
 
-    useEffect(() =>
-    {
-        initialize();
-    }, [])
-
     async function initialize()
     {
         const new_bookmarks = await getStorageItem(BOOKMARKS_KEY);
@@ -96,6 +91,13 @@ const Bookmark = ({ }) =>
 
         await Promise.all(workers);
     }
+
+    // runs once on mount; both functions above only use state setters and storage, so nothing here can go stale
+    useEffect(() =>
+    {
+        initialize();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // everything, in the user's order; the tabs only filter it
     const allItems = useMemo(

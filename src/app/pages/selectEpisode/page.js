@@ -86,7 +86,7 @@ const SelectEpisode = ({ }) =>
     {
         try
         {
-            const response = await axios.head(url, { validateStatus: status => status < 400, timeout: 500 });
+            await axios.head(url, { validateStatus: status => status < 400, timeout: 500 });
             return true;
         }
         catch (error)
