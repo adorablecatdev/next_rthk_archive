@@ -4,8 +4,31 @@ import * as Icon from 'react-bootstrap-icons';
 import { PLAYBACK_RATES, SKIP_SECONDS, formatTime } from '../utilities/PlayerFormat';
 import styles from './styles/MiniPlayer.module.css';
 
+// names of the five sensitivity steps, lowest first (see SENSITIVITY_SCORES in MusicDetector.js)
+const SENSITIVITY_LABELS = ['最低', '較低', '標準', '較高', '最高'];
+
 // `raised`: the download task bar is showing, so on mobile sit above it.
-const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, onSeek, onSkip, onRate, onClose }) => {
+const MiniPlayer = ({
+    current,
+    status,
+    time,
+    duration,
+    rate,
+    raised,
+    onToggle,
+    onSeek,
+    onSkip,
+    onRate,
+    autoNormal,
+    onAutoNormal,
+    sensitivity,
+    onSensitivity,
+    musicSupport,
+    musicNow,
+    musicOverride,
+    musicScore,
+    onClose,
+}) => {
     const isError = status === 'error';
 
     // While dragging, the thumb follows the finger (`scrub`) and the real seek happens once on release.
@@ -114,7 +137,8 @@ const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, o
                             aria-label={`播放速度 ${rate} 倍`}
                             title="播放速度"
                         >
-                            {rate}×
+                            {/* while a song is playing at normal speed, show that instead of the chosen speed */}
+                            {musicOverride ? '1' : rate}×
                         </button>
 
                         {menuOpen && (
@@ -132,6 +156,68 @@ const MiniPlayer = ({ current, status, time, duration, rate, raised, onToggle, o
                                         {value === rate && <Icon.CheckLg size={14} />}
                                     </button>
                                 ))}
+
+                                <div className={styles.rateDivider} role="separator" />
+
+                                <button
+                                    type="button"
+                                    role="menuitemcheckbox"
+                                    aria-checked={autoNormal}
+                                    className={`${styles.rateItem} ${autoNormal ? styles.rateItemOn : ''}`}
+                                    onClick={() => onAutoNormal(!autoNormal)}
+                                >
+                                    <span>音樂時正常速度</span>
+                                    {autoNormal && <Icon.CheckLg size={14} />}
+                                </button>
+
+                                {autoNormal && (
+                                    <div className={styles.sensitivity}>
+                                        <div className={styles.sensitivityHead}>
+                                            <span>靈敏度</span>
+                                            <span className={styles.sensitivityValue}>
+                                                {SENSITIVITY_LABELS[sensitivity - 1]}
+                                            </span>
+                                        </div>
+                                        <input
+                                            type="range"
+                                            className={styles.sensitivitySlider}
+                                            min={1}
+                                            max={SENSITIVITY_LABELS.length}
+                                            step={1}
+                                            value={sensitivity}
+                                            onChange={(e) => onSensitivity(Number(e.target.value))}
+                                            aria-label="音樂偵測靈敏度"
+                                            aria-valuetext={SENSITIVITY_LABELS[sensitivity - 1]}
+                                        />
+                                        <div className={styles.sensitivityHint}>
+                                            <span>少誤判</span>
+                                            <span>多偵測</span>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {autoNormal && (
+                                    <div className={styles.musicNote}>
+                                        {musicSupport === 'unsupported' ? (
+                                            '此瀏覽器不支援'
+                                        ) : musicSupport === 'unknown' ? (
+                                            '播放後開始偵測'
+                                        ) : (
+                                            <>
+                                                <span
+                                                    className={`${styles.musicDot} ${musicNow ? styles.musicDotOn : ''}`}
+                                                />
+                                                {musicNow ? '偵測到音樂' : '偵測到說話'}
+                                                {musicScore !== null && (
+                                                    <span className={styles.musicScore}>
+                                                        {' '}
+                                                        {Math.round(musicScore * 100)}
+                                                    </span>
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         )}
                     </div>

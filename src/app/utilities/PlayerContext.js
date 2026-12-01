@@ -6,6 +6,7 @@ import { useDownloads } from './DownloadContext';
 import { getStorageItem, setStorageItem } from './LocalStorage';
 import { PLAYBACK_RATES, SKIP_SECONDS } from './PlayerFormat';
 import { MAX_RETRIES, RETRY_DELAY_MS } from './DownloadUtil';
+import { DEFAULT_SENSITIVITY, MusicDetector, SENSITIVITY_SCORES, extractFeatures } from './MusicDetector';
 import MiniPlayer from '../components/MiniPlayer';
 
 // App-level audio player: playback keeps going while the user browses other pages.
@@ -18,6 +19,8 @@ const PlayerContext = createContext(null);
 
 const RATE_STORAGE_KEY = 'playbackRate';
 const PROGRESS_STORAGE_KEY = 'playbackProgress';
+const AUTO_NORMAL_STORAGE_KEY = 'musicAutoNormal';
+const SENSITIVITY_STORAGE_KEY = 'musicSensitivity';
 
 const SAVE_INTERVAL_MS = 5000; // how often the position is written while playing
 const DONE_MARGIN = 15; // within this many seconds of the end counts as "finished"
@@ -49,12 +52,33 @@ export const PlayerProvider = ({ children }) => {
     const retryAtRef = useRef(0); // position to come back to
     const mediaRecoveredRef = useRef(false); // hls.js recoverMediaError() already tried for this failure
 
+    // EXPERIMENT "play music at normal speed" (see MusicDetector.js).
+    // The user's speed is `userRateRef`; while music is detected the audio is temporarily played at 1x
+    // (`overrideRef`) and goes back to the user's speed when the talking returns. The temporary 1x is never
+    // saved, and a speed the user picks by hand always wins (`suppressRef`) until that music is over.
+    const userRateRef = useRef(1);
+    const autoRef = useRef(false); // the setting
+    const overrideRef = useRef(false); // currently playing at 1x because of music
+    const suppressRef = useRef(false); // the user chose a speed during this music: leave it alone
+    const detectorRef = useRef(null);
+    const tapRef = useRef(null); // { ctx, source, node, samples }: the Web Audio chain that listens
+    const tapPromiseRef = useRef(null);
+    const lastScoreRef = useRef(null);
+    const sensitivityRef = useRef(DEFAULT_SENSITIVITY);
+
     const [current, set_current] = useState(null);
     const [status, set_status] = useState('idle');
     const [time, set_time] = useState(0);
     const [duration, set_duration] = useState(0);
     const [rate, set_rate] = useState(1);
     const [progress, set_progress] = useState({});
+
+    const [autoNormal, set_autoNormal] = useState(false);
+    const [sensitivity, set_sensitivity] = useState(DEFAULT_SENSITIVITY);
+    const [musicSupport, set_musicSupport] = useState('unknown'); // 'unknown' | 'ok' | 'unsupported'
+    const [musicNow, set_musicNow] = useState(false); // the detector currently hears music
+    const [musicOverride, set_musicOverride] = useState(false); // ... and the speed is held at 1x because of it
+    const [musicScore, set_musicScore] = useState(null); // 0 = talking ... 1 = music, for the experiment read-out
 
     const { tasks } = useDownloads();
     const hasDownloadBar = Object.keys(tasks).length > 0;
@@ -65,6 +89,26 @@ export const PlayerProvider = ({ children }) => {
     }
 
     useEffect(() => () => destroyHls(), []);
+
+    // Same as downloads: while something is playing, reloading or closing the page asks first, because it would stop
+    // the audio. Paused, idle and failed players do not ask. (The wording of the prompt is fixed by the browser, and
+    // moving between pages inside the app is not a reload, so playback carries on there without any prompt.)
+    const isActiveRef = useRef(false);
+
+    useEffect(() => {
+        isActiveRef.current = status === 'playing' || status === 'loading';
+    }, [status]);
+
+    useEffect(() => {
+        const onBeforeUnload = (e) => {
+            if (!isActiveRef.current) return;
+            e.preventDefault();
+            e.returnValue = '';
+        };
+
+        window.addEventListener('beforeunload', onBeforeUnload);
+        return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    }, []);
 
     // restore the saved playback history and the last used speed
     useEffect(() => {
@@ -77,6 +121,20 @@ export const PlayerProvider = ({ children }) => {
         try {
             const savedRate = Number(localStorage.getItem(RATE_STORAGE_KEY));
             if (PLAYBACK_RATES.includes(savedRate)) applyRate(savedRate);
+
+            const savedAuto = localStorage.getItem(AUTO_NORMAL_STORAGE_KEY) === '1';
+            autoRef.current = savedAuto;
+            set_autoNormal(savedAuto);
+
+            const savedSensitivity = Number(localStorage.getItem(SENSITIVITY_STORAGE_KEY));
+            if (
+                Number.isInteger(savedSensitivity) &&
+                savedSensitivity >= 1 &&
+                savedSensitivity <= SENSITIVITY_SCORES.length
+            ) {
+                sensitivityRef.current = savedSensitivity;
+                set_sensitivity(savedSensitivity);
+            }
         } catch {}
 
         // the tab may be closed or backgrounded without a pause event
@@ -94,19 +152,196 @@ export const PlayerProvider = ({ children }) => {
     // `defaultPlaybackRate` survives audio.load() when the next episode starts; `playbackRate` alone is reset
     function applyRate(next) {
         const audio = audioRef.current;
+        userRateRef.current = next;
         if (audio) {
             audio.defaultPlaybackRate = next;
-            audio.playbackRate = next;
+            if (!overrideRef.current) audio.playbackRate = next;
         }
         set_rate(next);
     }
 
     function changeRate(next) {
         if (!PLAYBACK_RATES.includes(next)) return;
+
+        // the user decided: that ends a temporary 1x, and the detector leaves the speed alone until this music is over
+        if (overrideRef.current) {
+            overrideRef.current = false;
+            set_musicOverride(false);
+        }
+        if (detectorRef.current?.state === 'music') suppressRef.current = true;
+
         applyRate(next);
         try {
             localStorage.setItem(RATE_STORAGE_KEY, String(next));
         } catch {}
+    }
+
+    // ---------- EXPERIMENT: music at normal speed ----------
+
+    // back to the user's speed, and forget the detector's recent sound (new episode, retry, stop, or setting off)
+    function resetMusicState({ keepMusic = false } = {}) {
+        const audio = audioRef.current;
+
+        if (overrideRef.current && audio) audio.playbackRate = userRateRef.current;
+        overrideRef.current = false;
+        suppressRef.current = false;
+        set_musicOverride(false);
+
+        if (!keepMusic) {
+            detectorRef.current?.restart();
+            set_musicNow(false);
+            set_musicScore(null);
+            lastScoreRef.current = null;
+        }
+    }
+
+    function applyMusicState(state) {
+        const audio = audioRef.current;
+        if (!audio) return;
+
+        if (state === 'music') {
+            set_musicNow(true);
+            if (suppressRef.current) return;
+
+            if (userRateRef.current !== 1 && !overrideRef.current) {
+                audio.playbackRate = 1;
+                overrideRef.current = true;
+                set_musicOverride(true);
+            }
+        } else {
+            set_musicNow(false);
+            suppressRef.current = false;
+
+            if (overrideRef.current) {
+                audio.playbackRate = userRateRef.current;
+                overrideRef.current = false;
+                set_musicOverride(false);
+            }
+        }
+    }
+
+    // one block of what is being played (about 40 ms)
+    function handleTapFrame(samples) {
+        const tap = tapRef.current;
+        const audio = audioRef.current;
+        const detector = detectorRef.current;
+        if (!tap || !audio || !detector) return;
+
+        tap.samples += samples.length;
+
+        if (!autoRef.current || audio.paused || audio.seeking) return;
+
+        detector.setRate(audio.playbackRate);
+        const change = detector.push(extractFeatures(samples, tap.ctx.sampleRate), tap.samples / tap.ctx.sampleRate);
+
+        if (detector.lastScore !== null) {
+            const rounded = Math.round(detector.lastScore * 20) / 20;
+            if (rounded !== lastScoreRef.current) {
+                lastScoreRef.current = rounded;
+                set_musicScore(rounded);
+            }
+        }
+
+        if (change) applyMusicState(change.state);
+    }
+
+    // Sets up the Web Audio chain that listens to the player. Only possible when hls.js plays the stream (the
+    // browser's own HLS player, as on iPhone, is cross-origin and Web Audio would mute it), so that case is
+    // reported as unsupported and left completely alone.
+    async function ensureTap() {
+        const audio = audioRef.current;
+        if (!audio) return false;
+
+        if (!hlsRef.current) {
+            set_musicSupport('unsupported');
+            return false;
+        }
+
+        if (tapRef.current) {
+            tapRef.current.ctx.resume().catch(() => {});
+            set_musicSupport('ok');
+            return true;
+        }
+
+        if (tapPromiseRef.current) return tapPromiseRef.current;
+
+        tapPromiseRef.current = (async () => {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass || typeof AudioWorkletNode === 'undefined')
+                    throw new Error('no Web Audio worklet');
+
+                const ctx = new AudioContextClass();
+                await ctx.resume();
+                if (ctx.state !== 'running') {
+                    ctx.close().catch(() => {});
+                    throw new Error('the browser did not allow audio analysis yet');
+                }
+
+                await ctx.audioWorklet.addModule('/music-tap-worklet.js');
+
+                // from here on nothing is awaited: the audio is only re-routed once the whole chain exists
+                const source = ctx.createMediaElementSource(audio);
+                const node = new AudioWorkletNode(ctx, 'music-tap');
+                const mute = ctx.createGain();
+                mute.gain.value = 0;
+
+                node.port.onmessage = (event) => handleTapFrame(event.data);
+                // once the audio goes through this context it must keep running, or the player would be silent
+                ctx.onstatechange = () => {
+                    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+                };
+                source.connect(ctx.destination); // what the user hears
+                source.connect(node); // what is analysed
+                node.connect(mute);
+                mute.connect(ctx.destination); // keeps the analyser running; silent
+
+                if (!detectorRef.current) {
+                    detectorRef.current = new MusicDetector();
+                    detectorRef.current.setSensitivity(sensitivityRef.current);
+                }
+                tapRef.current = { ctx, source, node, samples: 0 };
+                set_musicSupport('ok');
+                return true;
+            } catch (error) {
+                console.warn('Music detection is not available:', error);
+                set_musicSupport('unsupported');
+                return false;
+            } finally {
+                tapPromiseRef.current = null;
+            }
+        })();
+
+        return tapPromiseRef.current;
+    }
+
+    // takes effect on the next decision, without restarting the detector
+    function changeSensitivity(level) {
+        if (!Number.isInteger(level) || level < 1 || level > SENSITIVITY_SCORES.length) return;
+
+        sensitivityRef.current = level;
+        set_sensitivity(level);
+        detectorRef.current?.setSensitivity(level);
+        try {
+            localStorage.setItem(SENSITIVITY_STORAGE_KEY, String(level));
+        } catch {}
+    }
+
+    function changeAutoNormal(enabled) {
+        autoRef.current = enabled;
+        set_autoNormal(enabled);
+        try {
+            localStorage.setItem(AUTO_NORMAL_STORAGE_KEY, enabled ? '1' : '0');
+        } catch {}
+
+        if (!enabled) {
+            resetMusicState();
+            return;
+        }
+
+        // this runs inside the user's tap, which is what lets the browser start audio analysis
+        const audio = audioRef.current;
+        if (audio && !audio.paused) ensureTap();
     }
 
     // Writes the position of the loaded episode. Does nothing until its metadata is in (and a resume
@@ -169,6 +404,7 @@ export const PlayerProvider = ({ children }) => {
         loadedRef.current = false;
         pendingResumeRef.current = resumeAt;
         itemRef.current = { ...item, key };
+        resetMusicState();
 
         set_current({ ...item, key });
         set_status('loading');
@@ -263,6 +499,7 @@ export const PlayerProvider = ({ children }) => {
         console.warn(`Playback failed, retry ${retryCountRef.current}/${MAX_RETRIES} in ${RETRY_DELAY_MS / 1000}s`);
 
         set_status('loading');
+        resetMusicState();
 
         destroyHls();
         audio.removeAttribute('src');
@@ -320,6 +557,9 @@ export const PlayerProvider = ({ children }) => {
         }
 
         audio.currentTime = target;
+
+        // the detector's recent sound is from before the jump; keep its decision until new sound arrives
+        detectorRef.current?.reset();
     }
 
     function skip(delta) {
@@ -334,6 +574,7 @@ export const PlayerProvider = ({ children }) => {
         pendingResumeRef.current = 0;
         itemRef.current = null;
         resetRetry();
+        resetMusicState();
 
         loadTokenRef.current++;
         const audio = audioRef.current;
@@ -394,6 +635,9 @@ export const PlayerProvider = ({ children }) => {
             retryingRef.current = false;
             mediaRecoveredRef.current = false;
             set_status('playing');
+
+            // start listening (only needed once, and only when the setting is on)
+            if (autoRef.current && !tapRef.current) ensureTap();
         },
         onPause: () => {
             // pausing caused by tearing the stream down for a retry is not a user pause
@@ -446,6 +690,14 @@ export const PlayerProvider = ({ children }) => {
                     onSeek={seek}
                     onSkip={skip}
                     onRate={changeRate}
+                    autoNormal={autoNormal}
+                    onAutoNormal={changeAutoNormal}
+                    sensitivity={sensitivity}
+                    onSensitivity={changeSensitivity}
+                    musicSupport={musicSupport}
+                    musicNow={musicNow}
+                    musicOverride={musicOverride}
+                    musicScore={musicScore}
                     onClose={stop}
                 />
             )}
