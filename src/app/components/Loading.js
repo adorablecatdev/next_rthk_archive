@@ -1,8 +1,7 @@
 import { Spinner } from 'react-bootstrap';
 import styles from './styles/Loading.module.css';
 
-const Loading = ({ showLoading }) =>
-{
+const Loading = ({ showLoading }) => {
     if (!showLoading) return null;
 
     return (
@@ -12,7 +11,7 @@ const Loading = ({ showLoading }) =>
                 <span>載入中…</span>
             </div>
         </div>
-    )
-}
+    );
+};
 
 export default Loading;

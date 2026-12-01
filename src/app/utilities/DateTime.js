@@ -1,5 +1,4 @@
-function getCurrentDateTime()
-{
+function getCurrentDateTime() {
     const now = new Date();
 
     const year = now.getFullYear();
@@ -13,7 +12,7 @@ function getCurrentDateTime()
     return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
 }
 
-function getDateBeforeDays(days){
+function getDateBeforeDays(days) {
     const now = new Date();
     const targetDate = new Date(now.setDate(now.getDate() - days));
 
@@ -24,7 +23,7 @@ function getDateBeforeDays(days){
     return `${year}-${month}-${day}`;
 }
 
-function getDateAfterDays(days){
+function getDateAfterDays(days) {
     const now = new Date();
     const targetDate = new Date(now.setDate(now.getDate() + days));
 
@@ -35,8 +34,7 @@ function getDateAfterDays(days){
     return `${year}-${month}-${day}`;
 }
 
-function getFirstDayOfCurrentYear()
-{
+function getFirstDayOfCurrentYear() {
     const now = new Date();
 
     const year = now.getFullYear();
@@ -44,15 +42,14 @@ function getFirstDayOfCurrentYear()
     return `${year}-01-01`;
 }
 
-function getCurrentDateOfPrevMonth()
-{
+function getCurrentDateOfPrevMonth() {
     const date = new Date();
     date.setMonth(date.getMonth() - 1);
-    
+
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
-    
+
     return `${year}-${month}-${day}`; // Returns format like: 20240102
 }
 
@@ -60,11 +57,11 @@ function getCurrentDateOfPrevYear() {
     const currentDate = new Date();
     const currentYear = currentDate.getFullYear();
     const previousYear = currentYear - 1;
-    
+
     // Get current month and day
     let month = currentDate.getMonth(); // 0-11
-    let day = currentDate.getDate();    // 1-31
-    
+    let day = currentDate.getDate(); // 1-31
+
     // Special handling for February 29th
     if (month === 1 && day === 29) {
         // Check if previous year was not a leap year
@@ -72,21 +69,21 @@ function getCurrentDateOfPrevYear() {
             day = 28; // Change to February 28th for non-leap years
         }
     }
-    
+
     // Create new date with previous year
     const newDate = new Date(previousYear, month, day);
-    
+
     // Format the date
     const year = newDate.getFullYear();
     const monthFormatted = String(newDate.getMonth() + 1).padStart(2, '0');
     const dayFormatted = String(newDate.getDate()).padStart(2, '0');
-    
+
     return `${year}-${monthFormatted}-${dayFormatted}`;
 }
 
 // Helper function to check for leap year
 function isLeapYear(year) {
-    return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }
 
 function getCurrentDateTimeAmPm() {
@@ -107,8 +104,7 @@ function getCurrentDateTimeAmPm() {
     return `${year}-${month}-${day} ${hours}:${minutes} ${ampm}`;
 }
 
-function getCurrentDateTimeFilename()
-{
+function getCurrentDateTimeFilename() {
     const now = new Date();
 
     const year = now.getFullYear();
@@ -122,8 +118,7 @@ function getCurrentDateTimeFilename()
     return `${year}-${month}-${day}_${hour}${minute}${second}`;
 }
 
-function getCurrentDate()
-{
+function getCurrentDate() {
     const now = new Date();
 
     const year = now.getFullYear();
@@ -133,8 +128,7 @@ function getCurrentDate()
     return `${year}-${month}-${day}`;
 }
 
-function getCurrentDateForAdCsv10Digi()
-{
+function getCurrentDateForAdCsv10Digi() {
     const now = new Date();
 
     const year = now.getFullYear();
@@ -144,8 +138,7 @@ function getCurrentDateForAdCsv10Digi()
     return `${year}/${month}/${day}`;
 }
 
-function getCurrentDateForAdCsv8Digi()
-{
+function getCurrentDateForAdCsv8Digi() {
     const now = new Date();
 
     const year = now.getFullYear();
@@ -155,9 +148,7 @@ function getCurrentDateForAdCsv8Digi()
     return `${year}${month}${day}`;
 }
 
-
-function getCurrentYearMonth()
-{
+function getCurrentYearMonth() {
     const now = new Date();
 
     const year = now.getFullYear();
@@ -166,16 +157,14 @@ function getCurrentYearMonth()
     return `${year}-${month}`;
 }
 
-function getFirstDateOfMonth()
-{
+function getFirstDateOfMonth() {
     const now = new Date();
     const year = now.getFullYear();
     const month = (now.getMonth() + 1).toString().padStart(2, '0');
     return `${year}-${month}-01`;
 }
 
-function getLastDateOfMonth()
-{
+function getLastDateOfMonth() {
     const now = new Date();
     const year = now.getFullYear();
     const month = (now.getMonth() + 1).toString().padStart(2, '0');
@@ -184,8 +173,7 @@ function getLastDateOfMonth()
     return `${year}-${month}-${lastDay}`;
 }
 
-function getCurrentTime()
-{
+function getCurrentTime() {
     const now = new Date();
 
     const hour = now.getHours().toString().padStart(2, '0');
@@ -195,7 +183,15 @@ function getCurrentTime()
     return `${hour}:${minute}:${second}`;
 }
 
-export { getCurrentDateTime, getCurrentDate, getCurrentTime, getCurrentDateTimeFilename, getLastDateOfMonth, getFirstDateOfMonth, getCurrentYearMonth, getCurrentDateForAdCsv10Digi,
+export {
+    getCurrentDateTime,
+    getCurrentDate,
+    getCurrentTime,
+    getCurrentDateTimeFilename,
+    getLastDateOfMonth,
+    getFirstDateOfMonth,
+    getCurrentYearMonth,
+    getCurrentDateForAdCsv10Digi,
     getCurrentDateTimeAmPm,
     getCurrentDateForAdCsv8Digi,
     getCurrentDateOfPrevMonth,
@@ -203,4 +199,4 @@ export { getCurrentDateTime, getCurrentDate, getCurrentTime, getCurrentDateTimeF
     getCurrentDateOfPrevYear,
     getDateBeforeDays,
     getDateAfterDays,
- }
+};

@@ -13,7 +13,7 @@
     border: 0;
     border-top: 1px solid var(--border);
     background: var(--surface);
-    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.10);
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.1);
     color: var(--text);
     font: inherit;
     text-align: left;
@@ -116,18 +116,22 @@
 .sheet {
     transform: translate(-50%, 100%);
     visibility: hidden;
-    transition: transform 0.3s ease, visibility 0s linear 0.3s;
+    transition:
+        transform 0.3s ease,
+        visibility 0s linear 0.3s;
 }
 
 .sheetOpen {
     transform: translate(-50%, 0);
     visibility: visible;
-    transition: transform 0.3s ease, visibility 0s;
+    transition:
+        transform 0.3s ease,
+        visibility 0s;
 }
 
 /* grab handle */
 .sheetHeader::before {
-    content: "";
+    content: '';
     position: absolute;
     top: 8px;
     left: 50%;
@@ -227,7 +231,9 @@
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
 }
 
 .taskItemBtn:hover {
@@ -343,7 +349,9 @@
     background: var(--accent-soft);
     color: var(--accent-text);
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
 }
 
 .taskItemBtnPrimary:hover {

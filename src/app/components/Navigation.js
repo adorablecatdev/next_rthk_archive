@@ -1,6 +1,6 @@
-import Link from "next/link";
-import styles from "./styles/Navigation.module.css";
-import * as Icon from "react-bootstrap-icons";
+import Link from 'next/link';
+import styles from './styles/Navigation.module.css';
+import * as Icon from 'react-bootstrap-icons';
 
 const LINKS = [
     { id: 'selectProgram', href: '/pages/selectProgram', label: '節目', icon: Icon.Broadcast },
@@ -8,8 +8,7 @@ const LINKS = [
     { id: 'instruction', href: '/pages/instruction', label: '教學', icon: Icon.QuestionCircle },
 ];
 
-const Navigation = ({ currentLocation, theme, toggleTheme }) =>
-{
+const Navigation = ({ currentLocation, theme, toggleTheme }) => {
     return (
         <header className={styles.header}>
             <div className={styles.inner}>
@@ -19,7 +18,7 @@ const Navigation = ({ currentLocation, theme, toggleTheme }) =>
                 </Link>
 
                 <nav className={styles.nav}>
-                    {LINKS.map(({ id, href, label, icon: LinkIcon }) =>
+                    {LINKS.map(({ id, href, label, icon: LinkIcon }) => (
                         <Link
                             key={id}
                             href={href}
@@ -31,7 +30,7 @@ const Navigation = ({ currentLocation, theme, toggleTheme }) =>
                             <LinkIcon size={18} />
                             <span className={styles.linkLabel}>{label}</span>
                         </Link>
-                    )}
+                    ))}
 
                     <button
                         type="button"
@@ -45,7 +44,7 @@ const Navigation = ({ currentLocation, theme, toggleTheme }) =>
                 </nav>
             </div>
         </header>
-    )
-}
+    );
+};
 
 export default Navigation;

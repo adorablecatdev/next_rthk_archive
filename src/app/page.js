@@ -1,11 +1,11 @@
-"use client"
+'use client';
 
-import Link from "next/link";
-import styles from "./page.module.css";
-import Navigation from "./components/Navigation";
-import InstallPrompt from "./components/InstallPrompt";
-import * as Icon from "react-bootstrap-icons";
-import { useTheme } from "./utilities/ThemeContext";
+import Link from 'next/link';
+import styles from './page.module.css';
+import Navigation from './components/Navigation';
+import InstallPrompt from './components/InstallPrompt';
+import * as Icon from 'react-bootstrap-icons';
+import { useTheme } from './utilities/ThemeContext';
 
 const FEATURES = [
     {
@@ -28,8 +28,7 @@ const FEATURES = [
     },
 ];
 
-const Home = ({ }) =>
-{
+const Home = ({}) => {
     const { theme, toggleTheme } = useTheme();
 
     return (
@@ -51,16 +50,18 @@ const Home = ({ }) =>
                 </section>
 
                 <section className={styles.features}>
-                    {FEATURES.map(({ href, icon: FeatureIcon, title, description }) =>
+                    {FEATURES.map(({ href, icon: FeatureIcon, title, description }) => (
                         <Link key={href} href={href} className={styles.card}>
-                            <span className={styles.cardIcon}><FeatureIcon size={22} /></span>
+                            <span className={styles.cardIcon}>
+                                <FeatureIcon size={22} />
+                            </span>
                             <span className={styles.cardText}>
                                 <span className={styles.cardTitle}>{title}</span>
                                 <span className={styles.cardDesc}>{description}</span>
                             </span>
                             <Icon.ChevronRight size={16} className={styles.cardArrow} />
                         </Link>
-                    )}
+                    ))}
                 </section>
 
                 <footer className={styles.footer}>
@@ -74,7 +75,7 @@ const Home = ({ }) =>
                 </footer>
             </main>
         </>
-    )
-}
+    );
+};
 
 export default Home;

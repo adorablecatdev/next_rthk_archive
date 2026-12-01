@@ -6,7 +6,6 @@ export const CHANNELS = [
     { id: 'radio5', name: '第五台' },
 ];
 
-export function getChannelName(id)
-{
+export function getChannelName(id) {
     return CHANNELS.find((channel) => channel.id === id)?.name ?? id;
 }

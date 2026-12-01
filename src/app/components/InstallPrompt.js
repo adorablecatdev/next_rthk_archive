@@ -1,38 +1,35 @@
 'use client';
 
-import { useEffect, useState } from "react";
-import * as Icon from "react-bootstrap-icons";
-import styles from "./styles/InstallPrompt.module.css";
+import { useEffect, useState } from 'react';
+import * as Icon from 'react-bootstrap-icons';
+import styles from './styles/InstallPrompt.module.css';
 
 // "Install app" banner. Chrome / Edge / Android give us an install event; iOS Safari has no such
 // event, so there we explain the Share menu instead. Hidden once installed or dismissed.
 
 const DISMISS_KEY = 'installPromptDismissed';
 
-function isStandalone()
-{
+function isStandalone() {
     return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
-function isIos()
-{
+function isIos() {
     return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 }
 
-const InstallPrompt = () =>
-{
+const InstallPrompt = () => {
     const [installEvent, set_installEvent] = useState(null);
     const [showIosHint, set_showIosHint] = useState(false);
     const [visible, set_visible] = useState(false);
 
-    useEffect(() =>
-    {
+    useEffect(() => {
         let dismissed = false;
-        try { dismissed = localStorage.getItem(DISMISS_KEY) === '1'; } catch { }
+        try {
+            dismissed = localStorage.getItem(DISMISS_KEY) === '1';
+        } catch {}
         if (dismissed || isStandalone()) return;
 
-        const onBeforeInstall = (e) =>
-        {
+        const onBeforeInstall = (e) => {
             e.preventDefault();
             set_installEvent(e);
             set_visible(true);
@@ -42,27 +39,25 @@ const InstallPrompt = () =>
         window.addEventListener('beforeinstallprompt', onBeforeInstall);
         window.addEventListener('appinstalled', onInstalled);
 
-        if (isIos())
-        {
+        if (isIos()) {
             set_showIosHint(true);
             set_visible(true);
         }
 
-        return () =>
-        {
+        return () => {
             window.removeEventListener('beforeinstallprompt', onBeforeInstall);
             window.removeEventListener('appinstalled', onInstalled);
         };
     }, []);
 
-    function dismiss()
-    {
+    function dismiss() {
         set_visible(false);
-        try { localStorage.setItem(DISMISS_KEY, '1'); } catch { }
+        try {
+            localStorage.setItem(DISMISS_KEY, '1');
+        } catch {}
     }
 
-    async function install()
-    {
+    async function install() {
         if (!installEvent) return;
 
         installEvent.prompt();
@@ -87,9 +82,11 @@ const InstallPrompt = () =>
                 </div>
             </div>
 
-            {installEvent &&
-                <button type="button" className="ui-btn ui-btn-primary ui-btn-sm" onClick={install}>安裝</button>
-            }
+            {installEvent && (
+                <button type="button" className="ui-btn ui-btn-primary ui-btn-sm" onClick={install}>
+                    安裝
+                </button>
+            )}
 
             <button type="button" className={styles.close} onClick={dismiss} aria-label="關閉">
                 <Icon.XLg size={14} />

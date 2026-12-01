@@ -11,10 +11,11 @@ const source = path.join(root, 'public', 'image', 'rthk_logo.png');
 const outDir = path.join(root, 'public', 'icons');
 
 // white tile + logo, so the icon looks right on any home screen background
-async function makeIcon(size, logoRatio, file)
-{
+async function makeIcon(size, logoRatio, file) {
     const logoSize = Math.round(size * logoRatio);
-    const logo = await sharp(source).resize(logoSize, logoSize, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } }).toBuffer();
+    const logo = await sharp(source)
+        .resize(logoSize, logoSize, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } })
+        .toBuffer();
 
     await sharp({ create: { width: size, height: size, channels: 4, background: '#ffffff' } })
         .composite([{ input: logo, gravity: 'center' }])
@@ -24,8 +25,7 @@ async function makeIcon(size, logoRatio, file)
     console.log('wrote', file);
 }
 
-(async () =>
-{
+(async () => {
     fs.mkdirSync(outDir, { recursive: true });
 
     await makeIcon(192, 0.82, 'icon-192.png');

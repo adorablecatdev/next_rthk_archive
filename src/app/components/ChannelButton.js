@@ -1,7 +1,6 @@
-import styles from "./styles/ChannelButton.module.css";
+import styles from './styles/ChannelButton.module.css';
 
-const ChannelButton = ({ text, onClick, isSelected }) =>
-{
+const ChannelButton = ({ text, onClick, isSelected }) => {
     return (
         <button
             type="button"
@@ -11,7 +10,7 @@ const ChannelButton = ({ text, onClick, isSelected }) =>
         >
             {text}
         </button>
-    )
-}
+    );
+};
 
 export default ChannelButton;

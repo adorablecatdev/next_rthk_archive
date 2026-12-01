@@ -1,57 +1,59 @@
-import { useEffect, useState } from "react";
-import * as Icon from "react-bootstrap-icons";
-import { isTaskActive } from "../utilities/DownloadUtil";
-import styles from "./styles/DownloadManager.module.css";
+import { useEffect, useState } from 'react';
+import * as Icon from 'react-bootstrap-icons';
+import { isTaskActive } from '../utilities/DownloadUtil';
+import styles from './styles/DownloadManager.module.css';
 
 // task = { key, programName, episode, status, progress, retryAttempt, retryMax }
 // status: 'queued' | 'preparing' | 'downloading' | 'retrying' | 'merging' | 'error' | 'paused'
 
-function statusText(task)
-{
-    switch (task.status)
-    {
-        case 'queued': return '排隊等候中…';
-        case 'preparing': return '準備中…';
-        case 'downloading': return `下載中 ${task.progress}%`;
-        case 'retrying': return `連線失敗，重試中 (${task.retryAttempt}/${task.retryMax})`;
-        case 'merging': return '儲存檔案中…';
-        case 'error': return `下載失敗 (已完成 ${task.progress}%)，可重試並繼續`;
-        case 'paused': return `已暫停 (已完成 ${task.progress}%)，按 ▶ 繼續`;
-        default: return '';
+function statusText(task) {
+    switch (task.status) {
+        case 'queued':
+            return '排隊等候中…';
+        case 'preparing':
+            return '準備中…';
+        case 'downloading':
+            return `下載中 ${task.progress}%`;
+        case 'retrying':
+            return `連線失敗，重試中 (${task.retryAttempt}/${task.retryMax})`;
+        case 'merging':
+            return '儲存檔案中…';
+        case 'error':
+            return `下載失敗 (已完成 ${task.progress}%)，可重試並繼續`;
+        case 'paused':
+            return `已暫停 (已完成 ${task.progress}%)，按 ▶ 繼續`;
+        default:
+            return '';
     }
 }
 
-const DownloadManager = ({ tasks, onCancel, onResume, supportsPicker, askLocation, onChangeAskLocation }) =>
-{
+const DownloadManager = ({ tasks, onCancel, onResume, supportsPicker, askLocation, onChangeAskLocation }) => {
     const [open, setOpen] = useState(false);
 
     const list = Object.values(tasks);
     const activeList = list.filter(isTaskActive);
-    const restList = list.filter((task) => !isTaskActive(task));     // failed or paused
+    const restList = list.filter((task) => !isTaskActive(task)); // failed or paused
     const failedCount = list.filter((task) => task.status === 'error').length;
     const pausedCount = list.filter((task) => task.status === 'paused').length;
     const queuedCount = activeList.filter((task) => task.status === 'queued').length;
     const runningCount = activeList.length - queuedCount;
 
-    const totalProgress = activeList.length > 0
-        ? Math.floor(activeList.reduce((sum, task) => sum + task.progress, 0) / activeList.length)
-        : 0;
+    const totalProgress =
+        activeList.length > 0
+            ? Math.floor(activeList.reduce((sum, task) => sum + task.progress, 0) / activeList.length)
+            : 0;
 
     // close the sheet when there is nothing left to show
-    useEffect(() =>
-    {
+    useEffect(() => {
         if (list.length === 0) setOpen(false);
     }, [list.length]);
 
     if (list.length === 0) return null;
 
     let summary;
-    if (activeList.length > 0)
-        summary = `${runningCount} 個下載進行中`;
-    else if (pausedCount > 0)
-        summary = `${pausedCount} 個下載已暫停`;
-    else
-        summary = '下載失敗';
+    if (activeList.length > 0) summary = `${runningCount} 個下載進行中`;
+    else if (pausedCount > 0) summary = `${pausedCount} 個下載已暫停`;
+    else summary = '下載失敗';
 
     return (
         <div>
@@ -74,23 +76,22 @@ const DownloadManager = ({ tasks, onCancel, onResume, supportsPicker, askLocatio
             </button>
 
             {/* BOTTOM SHEET */}
-            <div
-                className={open ? styles.backdropOpen : styles.backdrop}
-                onClick={() => setOpen(false)}
-            />
+            <div className={open ? styles.backdropOpen : styles.backdrop} onClick={() => setOpen(false)} />
             <div className={open ? styles.sheetOpen : styles.sheet}>
                 <div className={styles.sheetHeader}>
-                    <div className={styles.sheetTitle}>
-                        下載項目 ({list.length})
-                    </div>
-                    <button type="button" className={styles.sheetClose} onClick={() => setOpen(false)} aria-label="關閉">
+                    <div className={styles.sheetTitle}>下載項目 ({list.length})</div>
+                    <button
+                        type="button"
+                        className={styles.sheetClose}
+                        onClick={() => setOpen(false)}
+                        aria-label="關閉"
+                    >
                         <Icon.XLg size={18} />
                     </button>
                 </div>
 
                 <div className={styles.sheetBody}>
-                    {[...activeList, ...restList].map((task) =>
-                    {
+                    {[...activeList, ...restList].map((task) => {
                         const isRest = !isTaskActive(task);
                         const isError = task.status === 'error';
 
@@ -103,7 +104,7 @@ const DownloadManager = ({ tasks, onCancel, onResume, supportsPicker, askLocatio
                                     </div>
 
                                     <div className={styles.taskItemBtns}>
-                                        {isRest &&
+                                        {isRest && (
                                             <button
                                                 type="button"
                                                 className={styles.taskItemBtnPrimary}
@@ -111,9 +112,13 @@ const DownloadManager = ({ tasks, onCancel, onResume, supportsPicker, askLocatio
                                                 aria-label={isError ? '重試' : '繼續'}
                                                 onClick={() => onResume(task.key)}
                                             >
-                                                {isError ? <Icon.ArrowClockwise size={18} /> : <Icon.PlayFill size={20} />}
+                                                {isError ? (
+                                                    <Icon.ArrowClockwise size={18} />
+                                                ) : (
+                                                    <Icon.PlayFill size={20} />
+                                                )}
                                             </button>
-                                        }
+                                        )}
                                         <button
                                             type="button"
                                             className={styles.taskItemBtn}
@@ -141,7 +146,7 @@ const DownloadManager = ({ tasks, onCancel, onResume, supportsPicker, askLocatio
                     })}
                 </div>
 
-                {supportsPicker &&
+                {supportsPicker && (
                     <label className={styles.sheetOption}>
                         <input
                             type="checkbox"
@@ -150,10 +155,10 @@ const DownloadManager = ({ tasks, onCancel, onResume, supportsPicker, askLocatio
                         />
                         <span>下載前選擇儲存位置</span>
                     </label>
-                }
+                )}
             </div>
         </div>
-    )
-}
+    );
+};
 
 export default DownloadManager;

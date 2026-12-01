@@ -1,30 +1,23 @@
-import localforage from "localforage";
+import localforage from 'localforage';
 
-async function getStorageItem(key)
-{
-    try
-    {
+async function getStorageItem(key) {
+    try {
         const value = await localforage.getItem(key);
         return value || {};
-    }
-    catch (error)
-    {
+    } catch (error) {
         console.error(`Error retrieving ${key} from storage:`, error);
         return {};
     }
 }
 
-async function setStorageItem(key, value)
-{
-    try
-    {
+async function setStorageItem(key, value) {
+    try {
         await localforage.setItem(key, value);
         return true;
-    } catch (error)
-    {
+    } catch (error) {
         console.error(`Error storing ${key} to storage:`, error);
         return false;
     }
 }
 
-export { getStorageItem, setStorageItem }
+export { getStorageItem, setStorageItem };

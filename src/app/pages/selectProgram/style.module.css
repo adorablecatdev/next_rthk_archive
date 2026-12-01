@@ -36,7 +36,9 @@
     color: var(--text);
     font: 400 15px/1 var(--font-sans);
     outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
 }
 
 /* hide the browser's own clear (X) button, we draw our own */
@@ -107,7 +109,9 @@
 }
 
 @keyframes search-spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .tabsInner {
