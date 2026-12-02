@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Spinner } from 'react-bootstrap';
 import * as Icon from 'react-bootstrap-icons';
-import { PLAYBACK_RATES, SKIP_SECONDS, formatTime } from '../utilities/PlayerFormat';
+import {
+    PLAYBACK_RATES,
+    SKIP_SECONDS,
+    TIMER_MINUTES,
+    formatTime,
+    remainingRealSeconds,
+} from '../utilities/PlayerFormat';
 import styles from './styles/MiniPlayer.module.css';
 
 // names of the five sensitivity steps, lowest first (see SENSITIVITY_SCORES in MusicDetector.js)
@@ -27,6 +33,8 @@ const MiniPlayer = ({
     musicNow,
     musicOverride,
     musicScore,
+    timerLeft,
+    onTimer,
     onClose,
 }) => {
     const isError = status === 'error';
@@ -56,32 +64,16 @@ const MiniPlayer = ({
 
     const shownTime = scrub ?? time;
 
-    // playback speed menu
-    const [menuOpen, set_menuOpen] = useState(false);
-    const rateWrapRef = useRef(null);
+    // The speed, music and timer settings live in a panel that is folded away by default, so the top row keeps
+    // its room for the title. The line under the title still shows the speed and a running timer.
+    const [expanded, set_expanded] = useState(false);
 
-    useEffect(() => {
-        if (!menuOpen) return;
+    // while a song is playing at normal speed, show that instead of the chosen speed
+    const shownRate = musicOverride ? 1 : rate;
 
-        const onPointerDown = (e) => {
-            if (!rateWrapRef.current?.contains(e.target)) set_menuOpen(false);
-        };
-        const onKeyDown = (e) => {
-            if (e.key === 'Escape') set_menuOpen(false);
-        };
-
-        document.addEventListener('pointerdown', onPointerDown);
-        document.addEventListener('keydown', onKeyDown);
-        return () => {
-            document.removeEventListener('pointerdown', onPointerDown);
-            document.removeEventListener('keydown', onKeyDown);
-        };
-    }, [menuOpen]);
-
-    function chooseRate(value) {
-        onRate(value);
-        set_menuOpen(false);
-    }
+    // The timer counts real time, so what fits depends on the speed: only offer the choices that end before the episode.
+    const timerCap = remainingRealSeconds(duration, time, rate);
+    const timerChoices = TIMER_MINUTES.filter((minutes) => minutes * 60 <= timerCap);
 
     return (
         <div className={`${styles.player} ${raised ? styles.raised : ''}`} role="region" aria-label="播放器">
@@ -89,7 +81,19 @@ const MiniPlayer = ({
                 <div className={styles.text}>
                     <div className={styles.title}>{current.programName}</div>
                     <div className={isError ? styles.subError : styles.sub}>
-                        {isError ? '無法播放此集數' : current.episode}
+                        {isError ? (
+                            '無法播放此集數'
+                        ) : (
+                            <>
+                                {current.episode}
+                                <span className={styles.meta}>{shownRate}×</span>
+                                {timerLeft !== null && (
+                                    <span className={styles.meta}>
+                                        <Icon.Stopwatch size={11} /> {formatTime(timerLeft)}
+                                    </span>
+                                )}
+                            </>
+                        )}
                     </div>
                 </div>
 
@@ -127,100 +131,17 @@ const MiniPlayer = ({
                         <Icon.SkipForwardFill size={18} />
                     </button>
 
-                    <div className={styles.rateWrap} ref={rateWrapRef}>
-                        <button
-                            type="button"
-                            className={styles.rateBtn}
-                            onClick={() => set_menuOpen((open) => !open)}
-                            aria-haspopup="menu"
-                            aria-expanded={menuOpen}
-                            aria-label={`播放速度 ${rate} 倍`}
-                            title="播放速度"
-                        >
-                            {/* while a song is playing at normal speed, show that instead of the chosen speed */}
-                            {musicOverride ? '1' : rate}×
-                        </button>
-
-                        {menuOpen && (
-                            <div className={styles.rateMenu} role="menu" aria-label="播放速度">
-                                {PLAYBACK_RATES.map((value) => (
-                                    <button
-                                        key={value}
-                                        type="button"
-                                        role="menuitemradio"
-                                        aria-checked={value === rate}
-                                        className={`${styles.rateItem} ${value === rate ? styles.rateItemOn : ''}`}
-                                        onClick={() => chooseRate(value)}
-                                    >
-                                        <span>{value === 1 ? '正常' : `${value}×`}</span>
-                                        {value === rate && <Icon.CheckLg size={14} />}
-                                    </button>
-                                ))}
-
-                                <div className={styles.rateDivider} role="separator" />
-
-                                <button
-                                    type="button"
-                                    role="menuitemcheckbox"
-                                    aria-checked={autoNormal}
-                                    className={`${styles.rateItem} ${autoNormal ? styles.rateItemOn : ''}`}
-                                    onClick={() => onAutoNormal(!autoNormal)}
-                                >
-                                    <span>音樂時正常速度</span>
-                                    {autoNormal && <Icon.CheckLg size={14} />}
-                                </button>
-
-                                {autoNormal && (
-                                    <div className={styles.sensitivity}>
-                                        <div className={styles.sensitivityHead}>
-                                            <span>靈敏度</span>
-                                            <span className={styles.sensitivityValue}>
-                                                {SENSITIVITY_LABELS[sensitivity - 1]}
-                                            </span>
-                                        </div>
-                                        <input
-                                            type="range"
-                                            className={styles.sensitivitySlider}
-                                            min={1}
-                                            max={SENSITIVITY_LABELS.length}
-                                            step={1}
-                                            value={sensitivity}
-                                            onChange={(e) => onSensitivity(Number(e.target.value))}
-                                            aria-label="音樂偵測靈敏度"
-                                            aria-valuetext={SENSITIVITY_LABELS[sensitivity - 1]}
-                                        />
-                                        <div className={styles.sensitivityHint}>
-                                            <span>少誤判</span>
-                                            <span>多偵測</span>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {autoNormal && (
-                                    <div className={styles.musicNote}>
-                                        {musicSupport === 'unsupported' ? (
-                                            '此瀏覽器不支援'
-                                        ) : musicSupport === 'unknown' ? (
-                                            '播放後開始偵測'
-                                        ) : (
-                                            <>
-                                                <span
-                                                    className={`${styles.musicDot} ${musicNow ? styles.musicDotOn : ''}`}
-                                                />
-                                                {musicNow ? '偵測到音樂' : '偵測到說話'}
-                                                {musicScore !== null && (
-                                                    <span className={styles.musicScore}>
-                                                        {' '}
-                                                        {Math.round(musicScore * 100)}
-                                                    </span>
-                                                )}
-                                            </>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
+                    <button
+                        type="button"
+                        className={styles.iconBtn}
+                        onClick={() => set_expanded((open) => !open)}
+                        aria-expanded={expanded}
+                        aria-controls="mini-player-settings"
+                        aria-label={expanded ? '收起設定' : '展開設定'}
+                        title={expanded ? '收起' : '播放速度與計時器'}
+                    >
+                        {expanded ? <Icon.ChevronDown size={18} /> : <Icon.ChevronUp size={18} />}
+                    </button>
 
                     <button
                         type="button"
@@ -255,6 +176,115 @@ const MiniPlayer = ({
                 />
                 <span className={styles.time}>{formatTime(duration)}</span>
             </div>
+
+            {expanded && (
+                <div className={styles.panel} id="mini-player-settings">
+                    <div className={styles.section}>
+                        <div className={styles.sectionHead}>播放速度</div>
+                        <div className={styles.chips} role="radiogroup" aria-label="播放速度">
+                            {PLAYBACK_RATES.map((value) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={value === rate}
+                                    className={`${styles.chip} ${value === rate ? styles.chipOn : ''}`}
+                                    onClick={() => onRate(value)}
+                                >
+                                    {value === 1 ? '正常' : `${value}×`}
+                                </button>
+                            ))}
+                        </div>
+
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={autoNormal}
+                            className={`${styles.toggle} ${autoNormal ? styles.toggleOn : ''}`}
+                            onClick={() => onAutoNormal(!autoNormal)}
+                        >
+                            <span>播音樂時自動變回正常速度</span>
+                            {autoNormal && <Icon.CheckLg size={14} />}
+                        </button>
+
+                        {autoNormal && (
+                            <div className={styles.sensitivity}>
+                                <div className={styles.sensitivityHead}>
+                                    <span>靈敏度</span>
+                                    <span className={styles.sensitivityValue}>
+                                        {SENSITIVITY_LABELS[sensitivity - 1]}
+                                    </span>
+                                </div>
+                                <input
+                                    type="range"
+                                    className={styles.sensitivitySlider}
+                                    min={1}
+                                    max={SENSITIVITY_LABELS.length}
+                                    step={1}
+                                    value={sensitivity}
+                                    onChange={(e) => onSensitivity(Number(e.target.value))}
+                                    aria-label="音樂偵測靈敏度"
+                                    aria-valuetext={SENSITIVITY_LABELS[sensitivity - 1]}
+                                />
+                                <div className={styles.sensitivityHint}>
+                                    <span>少誤判</span>
+                                    <span>多偵測</span>
+                                </div>
+                            </div>
+                        )}
+
+                        {autoNormal && (
+                            <div className={styles.musicNote}>
+                                {musicSupport === 'unsupported' ? (
+                                    '此瀏覽器不支援'
+                                ) : musicSupport === 'unknown' ? (
+                                    '播放後開始偵測'
+                                ) : (
+                                    <>
+                                        <span className={`${styles.musicDot} ${musicNow ? styles.musicDotOn : ''}`} />
+                                        {musicNow ? '偵測到音樂' : '偵測到說話'}
+                                        {musicScore !== null && (
+                                            <span className={styles.musicScore}> {Math.round(musicScore * 100)}</span>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className={styles.section}>
+                        <div className={styles.sectionHead}>停止計時器</div>
+
+                        {timerLeft !== null ? (
+                            <div className={styles.timerRunning}>
+                                <span>
+                                    <Icon.Stopwatch size={14} /> {formatTime(timerLeft)} 後暫停
+                                </span>
+                                <button type="button" className={styles.timerCancel} onClick={() => onTimer(null)}>
+                                    取消
+                                </button>
+                            </div>
+                        ) : timerChoices.length > 0 ? (
+                            <div className={styles.chips}>
+                                {timerChoices.map((minutes) => (
+                                    <button
+                                        key={minutes}
+                                        type="button"
+                                        className={styles.chip}
+                                        onClick={() => onTimer(minutes)}
+                                    >
+                                        {minutes} 分鐘
+                                    </button>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className={styles.timerNote}>
+                                {duration ? '此集剩餘時間少於 5 分鐘' : '載入完成後才可設定'}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

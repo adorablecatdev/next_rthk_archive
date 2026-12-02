@@ -21,6 +21,12 @@ const FEATURES = [
         description: '快速回到你最愛的節目',
     },
     {
+        href: '/pages/history',
+        icon: Icon.ClockHistory,
+        title: '收聽記錄',
+        description: '按日期查看聽過的集數',
+    },
+    {
         href: '/pages/instruction',
         icon: Icon.QuestionCircle,
         title: '如何收聽',

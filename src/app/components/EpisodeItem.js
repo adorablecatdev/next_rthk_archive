@@ -21,12 +21,14 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 // progress: saved playback position for this episode ({ time, duration, done }), or undefined.
 // programName / programHref: given in the bookmark list, where tiles of different programs are mixed.
+// note: a short extra line after the weekday (the play history uses it for "收聽於 14:32").
 // isBookmarked / onToggleBookmark: the bookmark button (hidden when no handler is given).
 // dragHandle: given in the bookmark list's edit mode; the tile then only shows the grip, the info and the bookmark button.
 const EpisodeItem = ({
     episode,
     task,
     isNew,
+    note,
     progress,
     programName,
     programHref,
@@ -99,7 +101,10 @@ const EpisodeItem = ({
                     {episode}
                     {isNew && <span className={styles.newBadge}>新</span>}
                 </span>
-                <span className={styles.weekday}>{getWeekday(episode)}</span>
+                <span className={styles.weekday}>
+                    {getWeekday(episode)}
+                    {note && ` · ${note}`}
+                </span>
             </div>
 
             {/* edit mode: only the bookmark button is left, so the tile is easy to grab and drop */}
