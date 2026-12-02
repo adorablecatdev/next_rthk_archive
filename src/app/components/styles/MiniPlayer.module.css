@@ -192,56 +192,178 @@
     font-weight: 600;
 }
 
-/* Settings panel: opens below the seek bar and pushes the player up (the player is anchored to the bottom).
-   The height is animated by moving a grid row between 0fr and 1fr, which works for content of any height.
-   While folded it is `visibility: hidden` (after the slide finishes), so its buttons cannot be tabbed to,
-   the same way the download sheet hides itself. */
-.panelWrap {
-    display: grid;
-    grid-template-rows: 0fr;
+/* ---------- settings sheet ----------
+   The same bottom sheet as the download manager (see DownloadManager.module.css): a dimmed backdrop, a sheet that
+   slides up with a grab handle, and `visibility: hidden` while closed so its buttons cannot be tabbed to.
+   It is drawn outside the player card, above the download bar (z-index 900). */
+.backdrop,
+.backdropOpen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: var(--overlay);
+    transition: opacity 0.3s ease;
+}
+
+.backdrop {
     opacity: 0;
+    pointer-events: none;
+}
+
+.backdropOpen {
+    opacity: 1;
+}
+
+.sheet,
+.sheetOpen {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    z-index: 1001;
+    width: 100%;
+    max-width: 600px;
+    max-height: 75dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: var(--shadow-lg);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.sheet {
+    transform: translate(-50%, 100%);
     visibility: hidden;
     transition:
-        grid-template-rows 0.3s ease,
-        opacity 0.2s ease,
+        transform 0.3s ease,
         visibility 0s linear 0.3s;
 }
 
-.panelWrapOpen {
-    grid-template-rows: 1fr;
-    opacity: 1;
+.sheetOpen {
+    transform: translate(-50%, 0);
     visibility: visible;
     transition:
-        grid-template-rows 0.3s ease,
-        opacity 0.25s ease 0.05s,
+        transform 0.3s ease,
         visibility 0s;
 }
 
-.panelClip {
-    min-height: 0;
+/* grab handle */
+.sheetHeader::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: var(--border-strong);
+}
+
+.sheetHeader {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 16px 12px 20px;
+}
+
+/* program name and episode: the long name is cut with an ellipsis so the buttons keep their room */
+.sheetText {
+    flex: 1;
+    min-width: 0;
+}
+
+.sheetTitle {
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.panel {
-    max-height: 60vh;
-    margin-top: 10px;
-    padding-top: 10px;
+.sheetBtns {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 2px;
+}
+
+/* the same three buttons as the bar (same classes, same size), centred below the seek bar */
+.bigControls {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    margin: 10px 0 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+}
+
+.sheetClose {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.sheetClose:hover {
+    background: var(--surface-muted);
+    color: var(--text);
+}
+
+.sheetBody {
     overflow-y: auto;
-    border-top: 1px solid var(--border);
+    padding: 0 16px 16px;
 }
 
-.chevron {
-    transition: transform 0.3s ease;
-}
+@media screen and (min-width: 801px) {
+    /* the player card is at the bottom-left on desktop, so its sheet opens there too (downloads: bottom-right) */
+    .sheet,
+    .sheetOpen {
+        left: 24px;
+        bottom: 24px;
+        max-width: 440px;
+        max-height: 70dvh;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        padding-bottom: 0;
+    }
 
-.chevronOpen {
-    transform: rotate(180deg);
+    .sheet {
+        transform: translateY(calc(100% + 48px));
+    }
+
+    .sheetOpen {
+        transform: none;
+    }
+
+    .sheetHeader::before {
+        display: none;
+    }
+
+    .sheetHeader {
+        padding-top: 16px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .panelWrap,
-    .panelWrapOpen,
-    .chevron {
+    .backdrop,
+    .backdropOpen,
+    .sheet,
+    .sheetOpen {
         transition: none;
     }
 }
