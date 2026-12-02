@@ -140,7 +140,10 @@ const MiniPlayer = ({
                         aria-label={expanded ? '收起設定' : '展開設定'}
                         title={expanded ? '收起' : '播放速度與計時器'}
                     >
-                        {expanded ? <Icon.ChevronDown size={18} /> : <Icon.ChevronUp size={18} />}
+                        <Icon.ChevronUp
+                            size={18}
+                            className={`${styles.chevron} ${expanded ? styles.chevronOpen : ''}`}
+                        />
                     </button>
 
                     <button
@@ -177,114 +180,122 @@ const MiniPlayer = ({
                 <span className={styles.time}>{formatTime(duration)}</span>
             </div>
 
-            {expanded && (
-                <div className={styles.panel} id="mini-player-settings">
-                    <div className={styles.section}>
-                        <div className={styles.sectionHead}>播放速度</div>
-                        <div className={styles.chips} role="radiogroup" aria-label="播放速度">
-                            {PLAYBACK_RATES.map((value) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={value === rate}
-                                    className={`${styles.chip} ${value === rate ? styles.chipOn : ''}`}
-                                    onClick={() => onRate(value)}
-                                >
-                                    {value === 1 ? '正常' : `${value}×`}
-                                </button>
-                            ))}
-                        </div>
-
-                        <button
-                            type="button"
-                            role="switch"
-                            aria-checked={autoNormal}
-                            className={`${styles.toggle} ${autoNormal ? styles.toggleOn : ''}`}
-                            onClick={() => onAutoNormal(!autoNormal)}
-                        >
-                            <span>播音樂時自動變回正常速度</span>
-                            {autoNormal && <Icon.CheckLg size={14} />}
-                        </button>
-
-                        {autoNormal && (
-                            <div className={styles.sensitivity}>
-                                <div className={styles.sensitivityHead}>
-                                    <span>靈敏度</span>
-                                    <span className={styles.sensitivityValue}>
-                                        {SENSITIVITY_LABELS[sensitivity - 1]}
-                                    </span>
-                                </div>
-                                <input
-                                    type="range"
-                                    className={styles.sensitivitySlider}
-                                    min={1}
-                                    max={SENSITIVITY_LABELS.length}
-                                    step={1}
-                                    value={sensitivity}
-                                    onChange={(e) => onSensitivity(Number(e.target.value))}
-                                    aria-label="音樂偵測靈敏度"
-                                    aria-valuetext={SENSITIVITY_LABELS[sensitivity - 1]}
-                                />
-                                <div className={styles.sensitivityHint}>
-                                    <span>少誤判</span>
-                                    <span>多偵測</span>
-                                </div>
-                            </div>
-                        )}
-
-                        {autoNormal && (
-                            <div className={styles.musicNote}>
-                                {musicSupport === 'unsupported' ? (
-                                    '此瀏覽器不支援'
-                                ) : musicSupport === 'unknown' ? (
-                                    '播放後開始偵測'
-                                ) : (
-                                    <>
-                                        <span className={`${styles.musicDot} ${musicNow ? styles.musicDotOn : ''}`} />
-                                        {musicNow ? '偵測到音樂' : '偵測到說話'}
-                                        {musicScore !== null && (
-                                            <span className={styles.musicScore}> {Math.round(musicScore * 100)}</span>
-                                        )}
-                                    </>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className={styles.section}>
-                        <div className={styles.sectionHead}>停止計時器</div>
-
-                        {timerLeft !== null ? (
-                            <div className={styles.timerRunning}>
-                                <span>
-                                    <Icon.Stopwatch size={14} /> {formatTime(timerLeft)} 後暫停
-                                </span>
-                                <button type="button" className={styles.timerCancel} onClick={() => onTimer(null)}>
-                                    取消
-                                </button>
-                            </div>
-                        ) : timerChoices.length > 0 ? (
-                            <div className={styles.chips}>
-                                {timerChoices.map((minutes) => (
+            {/* always mounted, so it can slide open and closed (see .panelWrap in the CSS) */}
+            <div className={`${styles.panelWrap} ${expanded ? styles.panelWrapOpen : ''}`} id="mini-player-settings">
+                <div className={styles.panelClip}>
+                    <div className={styles.panel}>
+                        <div className={styles.section}>
+                            <div className={styles.sectionHead}>播放速度</div>
+                            <div className={styles.chips} role="radiogroup" aria-label="播放速度">
+                                {PLAYBACK_RATES.map((value) => (
                                     <button
-                                        key={minutes}
+                                        key={value}
                                         type="button"
-                                        className={styles.chip}
-                                        onClick={() => onTimer(minutes)}
+                                        role="radio"
+                                        aria-checked={value === rate}
+                                        className={`${styles.chip} ${value === rate ? styles.chipOn : ''}`}
+                                        onClick={() => onRate(value)}
                                     >
-                                        {minutes} 分鐘
+                                        {value === 1 ? '正常' : `${value}×`}
                                     </button>
                                 ))}
                             </div>
-                        ) : (
-                            <div className={styles.timerNote}>
-                                {duration ? '此集剩餘時間少於 5 分鐘' : '載入完成後才可設定'}
-                            </div>
-                        )}
+
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={autoNormal}
+                                className={`${styles.toggle} ${autoNormal ? styles.toggleOn : ''}`}
+                                onClick={() => onAutoNormal(!autoNormal)}
+                            >
+                                <span>播音樂時自動變回正常速度</span>
+                                {autoNormal && <Icon.CheckLg size={14} />}
+                            </button>
+
+                            {autoNormal && (
+                                <div className={styles.sensitivity}>
+                                    <div className={styles.sensitivityHead}>
+                                        <span>靈敏度</span>
+                                        <span className={styles.sensitivityValue}>
+                                            {SENSITIVITY_LABELS[sensitivity - 1]}
+                                        </span>
+                                    </div>
+                                    <input
+                                        type="range"
+                                        className={styles.sensitivitySlider}
+                                        min={1}
+                                        max={SENSITIVITY_LABELS.length}
+                                        step={1}
+                                        value={sensitivity}
+                                        onChange={(e) => onSensitivity(Number(e.target.value))}
+                                        aria-label="音樂偵測靈敏度"
+                                        aria-valuetext={SENSITIVITY_LABELS[sensitivity - 1]}
+                                    />
+                                    <div className={styles.sensitivityHint}>
+                                        <span>少誤判</span>
+                                        <span>多偵測</span>
+                                    </div>
+                                </div>
+                            )}
+
+                            {autoNormal && (
+                                <div className={styles.musicNote}>
+                                    {musicSupport === 'unsupported' ? (
+                                        '此瀏覽器不支援'
+                                    ) : musicSupport === 'unknown' ? (
+                                        '播放後開始偵測'
+                                    ) : (
+                                        <>
+                                            <span
+                                                className={`${styles.musicDot} ${musicNow ? styles.musicDotOn : ''}`}
+                                            />
+                                            {musicNow ? '偵測到音樂' : '偵測到說話'}
+                                            {musicScore !== null && (
+                                                <span className={styles.musicScore}>
+                                                    {' '}
+                                                    {Math.round(musicScore * 100)}
+                                                </span>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className={styles.section}>
+                            <div className={styles.sectionHead}>停止計時器</div>
+
+                            {timerLeft !== null ? (
+                                <div className={styles.timerRunning}>
+                                    <span>
+                                        <Icon.Stopwatch size={14} /> {formatTime(timerLeft)} 後暫停
+                                    </span>
+                                    <button type="button" className={styles.timerCancel} onClick={() => onTimer(null)}>
+                                        取消
+                                    </button>
+                                </div>
+                            ) : timerChoices.length > 0 ? (
+                                <div className={styles.chips}>
+                                    {timerChoices.map((minutes) => (
+                                        <button
+                                            key={minutes}
+                                            type="button"
+                                            className={styles.chip}
+                                            onClick={() => onTimer(minutes)}
+                                        >
+                                            {minutes} 分鐘
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className={styles.timerNote}>
+                                    {duration ? '此集剩餘時間少於 5 分鐘' : '載入完成後才可設定'}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
-            )}
+            </div>
         </div>
     );
 };

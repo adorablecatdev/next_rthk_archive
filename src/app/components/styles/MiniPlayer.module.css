@@ -192,13 +192,58 @@
     font-weight: 600;
 }
 
-/* settings panel: opens below the seek bar and pushes the player up (the player is anchored to the bottom) */
+/* Settings panel: opens below the seek bar and pushes the player up (the player is anchored to the bottom).
+   The height is animated by moving a grid row between 0fr and 1fr, which works for content of any height.
+   While folded it is `visibility: hidden` (after the slide finishes), so its buttons cannot be tabbed to,
+   the same way the download sheet hides itself. */
+.panelWrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        grid-template-rows 0.3s ease,
+        opacity 0.2s ease,
+        visibility 0s linear 0.3s;
+}
+
+.panelWrapOpen {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+        grid-template-rows 0.3s ease,
+        opacity 0.25s ease 0.05s,
+        visibility 0s;
+}
+
+.panelClip {
+    min-height: 0;
+    overflow: hidden;
+}
+
 .panel {
     max-height: 60vh;
     margin-top: 10px;
     padding-top: 10px;
     overflow-y: auto;
     border-top: 1px solid var(--border);
+}
+
+.chevron {
+    transition: transform 0.3s ease;
+}
+
+.chevronOpen {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .panelWrap,
+    .panelWrapOpen,
+    .chevron {
+        transition: none;
+    }
 }
 
 .section + .section {
