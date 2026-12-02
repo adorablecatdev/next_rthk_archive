@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import loadHls from './HlsLoader';
 import { useDownloads } from './DownloadContext';
 import { getStorageItem, setStorageItem } from './LocalStorage';
-import { PLAYBACK_RATES, SKIP_SECONDS } from './PlayerFormat';
+import { PLAYBACK_RATES, SKIP_SECONDS, remainingRealSeconds } from './PlayerFormat';
 import { MAX_RETRIES, RETRY_DELAY_MS } from './DownloadUtil';
 import { DEFAULT_SENSITIVITY, MusicDetector, SENSITIVITY_SCORES, extractFeatures } from './MusicDetector';
 import MiniPlayer from '../components/MiniPlayer';
@@ -13,7 +13,8 @@ import MiniPlayer from '../components/MiniPlayer';
 //
 // current = { key, channel, program, programName, episode }
 // status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'
-// progress = { [key]: { time, duration, done, updatedAt } }  (saved in IndexedDB, see saveProgress)
+// progress = { [key]: { time, duration, done, updatedAt, programName } }  (saved in IndexedDB, see saveProgress)
+// It doubles as the play history: see PlaybackHistory.js and pages/history.
 
 const PlayerContext = createContext(null);
 
@@ -66,12 +67,19 @@ export const PlayerProvider = ({ children }) => {
     const lastScoreRef = useRef(null);
     const sensitivityRef = useRef(DEFAULT_SENSITIVITY);
 
+    // Stop timer: pauses the audio after a number of minutes of actual playing. It counts real time, but only while
+    // audio is really playing (paused, buffering and reconnecting do not count). It is never saved: closing the
+    // player, starting another episode, or the episode ending all throw it away.
+    const timerMsRef = useRef(null); // milliseconds left, or null when no timer is set
+    const timerTickRef = useRef(null); // performance.now() of the last count, null while audio is not playing
+
     const [current, set_current] = useState(null);
     const [status, set_status] = useState('idle');
     const [time, set_time] = useState(0);
     const [duration, set_duration] = useState(0);
     const [rate, set_rate] = useState(1);
     const [progress, set_progress] = useState({});
+    const [historyReady, set_historyReady] = useState(false); // the saved progress has been read from storage
 
     const [autoNormal, set_autoNormal] = useState(false);
     const [sensitivity, set_sensitivity] = useState(DEFAULT_SENSITIVITY);
@@ -79,6 +87,7 @@ export const PlayerProvider = ({ children }) => {
     const [musicNow, set_musicNow] = useState(false); // the detector currently hears music
     const [musicOverride, set_musicOverride] = useState(false); // ... and the speed is held at 1x because of it
     const [musicScore, set_musicScore] = useState(null); // 0 = talking ... 1 = music, for the experiment read-out
+    const [timerLeft, set_timerLeft] = useState(null); // seconds until the stop timer pauses the audio, or null
 
     const { tasks } = useDownloads();
     const hasDownloadBar = Object.keys(tasks).length > 0;
@@ -116,6 +125,7 @@ export const PlayerProvider = ({ children }) => {
             // anything saved while this was loading is newer than what was on disk
             progressRef.current = { ...saved, ...progressRef.current };
             set_progress(progressRef.current);
+            set_historyReady(true);
         });
 
         try {
@@ -174,6 +184,61 @@ export const PlayerProvider = ({ children }) => {
         try {
             localStorage.setItem(RATE_STORAGE_KEY, String(next));
         } catch {}
+    }
+
+    // ---------- stop timer ----------
+
+    function clearTimer() {
+        timerMsRef.current = null;
+        timerTickRef.current = null;
+        set_timerLeft(null);
+    }
+
+    // `minutes` = null turns the timer off. A timer longer than what is left of the episode is shortened to it,
+    // and one that would not even fit a minute is refused (the episode ends first anyway).
+    function setTimer(minutes) {
+        const audio = audioRef.current;
+        if (minutes === null) {
+            clearTimer();
+            return;
+        }
+        if (!audio || !current || !Number.isFinite(minutes) || minutes <= 0) return;
+
+        const cap = remainingRealSeconds(audio.duration, audio.currentTime, userRateRef.current);
+        if (cap < 60) return;
+
+        const ms = Math.min(minutes * 60, cap) * 1000;
+        timerMsRef.current = ms;
+        timerTickRef.current = audio.paused ? null : performance.now();
+        set_timerLeft(Math.ceil(ms / 1000));
+    }
+
+    // called on every timeupdate: counts the real time since the last call, and pauses when it runs out
+    function tickTimer(audio) {
+        if (timerMsRef.current === null) return;
+
+        const now = performance.now();
+        const last = timerTickRef.current;
+        timerTickRef.current = audio.paused ? null : now;
+        if (last === null || audio.paused) return;
+
+        // a long gap means the page was frozen, not that audio was playing, so do not count more than a few seconds
+        let left = timerMsRef.current - Math.min(now - last, 5000);
+
+        // never promise more than what is left of the episode (the user may have skipped ahead or sped up)
+        // (skipped while the length is unknown, e.g. during a reload, so it cannot end the timer by mistake)
+        if (isFinite(audio.duration) && audio.duration > 0) {
+            left = Math.min(left, remainingRealSeconds(audio.duration, audio.currentTime, userRateRef.current) * 1000);
+        }
+
+        if (left <= 0) {
+            clearTimer();
+            audio.pause();
+            return;
+        }
+
+        timerMsRef.current = left;
+        set_timerLeft(Math.ceil(left / 1000));
     }
 
     // ---------- EXPERIMENT: music at normal speed ----------
@@ -359,9 +424,25 @@ export const PlayerProvider = ({ children }) => {
         const position = audio.currentTime;
         const done = position >= length - DONE_MARGIN;
 
+        // The play history reads `updatedAt` as "when it was last listened to", so it only moves when the position does.
+        // Without this, hiding the tab while an episode sits paused would make it look as if it was played just now.
+        const previous = progressRef.current[key];
+        const savedTime = done ? 0 : Math.floor(position);
+        const unchanged = previous && previous.time === savedTime && previous.done === done;
+
+        // the program name lets the history page show the episode without looking the program up again
+        const programName =
+            (itemRef.current?.key === key && itemRef.current.programName) || previous?.programName || undefined;
+
         let next = {
             ...progressRef.current,
-            [key]: { time: done ? 0 : Math.floor(position), duration: Math.floor(length), done, updatedAt: Date.now() },
+            [key]: {
+                time: savedTime,
+                duration: Math.floor(length),
+                done,
+                updatedAt: unchanged && previous.updatedAt ? previous.updatedAt : Date.now(),
+                ...(programName ? { programName } : {}),
+            },
         };
 
         const keys = Object.keys(next);
@@ -373,6 +454,14 @@ export const PlayerProvider = ({ children }) => {
         progressRef.current = next;
         set_progress(next);
         setStorageItem(PROGRESS_STORAGE_KEY, next);
+    }
+
+    // Forgets every saved position, which is also the play history. (The episode that is playing right now is
+    // written again by the next save, so it stays in the list.)
+    function clearHistory() {
+        progressRef.current = {};
+        set_progress({});
+        setStorageItem(PROGRESS_STORAGE_KEY, {});
     }
 
     async function play(item) {
@@ -405,6 +494,7 @@ export const PlayerProvider = ({ children }) => {
         pendingResumeRef.current = resumeAt;
         itemRef.current = { ...item, key };
         resetMusicState();
+        clearTimer(); // it was sized for the previous episode
 
         set_current({ ...item, key });
         set_status('loading');
@@ -500,6 +590,7 @@ export const PlayerProvider = ({ children }) => {
 
         set_status('loading');
         resetMusicState();
+        timerTickRef.current = null; // the stop timer waits while reconnecting
 
         destroyHls();
         audio.removeAttribute('src');
@@ -575,6 +666,7 @@ export const PlayerProvider = ({ children }) => {
         itemRef.current = null;
         resetRetry();
         resetMusicState();
+        clearTimer();
 
         loadTokenRef.current++;
         const audio = audioRef.current;
@@ -634,26 +726,34 @@ export const PlayerProvider = ({ children }) => {
         onPlaying: () => {
             retryingRef.current = false;
             mediaRecoveredRef.current = false;
+            if (timerMsRef.current !== null) timerTickRef.current = performance.now();
             set_status('playing');
 
             // start listening (only needed once, and only when the setting is on)
             if (autoRef.current && !tapRef.current) ensureTap();
         },
         onPause: () => {
+            timerTickRef.current = null; // the stop timer does not count while paused
+
             // pausing caused by tearing the stream down for a retry is not a user pause
             if (retryingRef.current) return;
 
             set_status((s) => (s === 'error' || s === 'idle' ? s : 'paused'));
             saveProgress();
         },
-        onWaiting: () => set_status((s) => (s === 'playing' ? 'loading' : s)),
+        onWaiting: () => {
+            timerTickRef.current = null; // buffering is not listening time
+            set_status((s) => (s === 'playing' ? 'loading' : s));
+        },
         onEnded: () => {
+            clearTimer();
             set_status('paused');
             saveProgress();
         },
         onTimeUpdate: (e) => {
             const position = e.currentTarget.currentTime;
             set_time(position);
+            tickTimer(e.currentTarget);
             if (Date.now() - lastSaveRef.current >= SAVE_INTERVAL_MS) saveProgress();
 
             // it has been playing steadily again: a later failure gets a fresh set of retries
@@ -674,12 +774,13 @@ export const PlayerProvider = ({ children }) => {
     };
 
     return (
-        <PlayerContext.Provider value={{ current, status, progress, play, stop }}>
+        <PlayerContext.Provider value={{ current, status, progress, historyReady, play, stop, clearHistory }}>
             {children}
             <audio ref={audioRef} preload="none" {...audioEvents} />
             {current && <div aria-hidden="true" style={{ height: 84 }} />}
             {current && (
                 <MiniPlayer
+                    key={current.key /* a new episode starts collapsed */}
                     current={current}
                     status={status}
                     time={time}
@@ -698,6 +799,8 @@ export const PlayerProvider = ({ children }) => {
                     musicNow={musicNow}
                     musicOverride={musicOverride}
                     musicScore={musicScore}
+                    timerLeft={timerLeft}
+                    onTimer={setTimer}
                     onClose={stop}
                 />
             )}

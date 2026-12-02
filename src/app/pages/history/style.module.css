@@ -1,0 +1,69 @@
+/* same look as the month label of the episode list: a pill, then a line to the edge */
+.dayHeader {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    margin-bottom: 10px;
+}
+
+.dayHeader:first-child {
+    margin-top: 0;
+}
+
+.dayHeader::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    order: 1;
+}
+
+.dayLabel {
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+/* sits after the line, at the right edge */
+.dayCount {
+    order: 2;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.clearRow {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+.clearText {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.empty {
+    min-height: 50dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+}
+
+.emptyIcon {
+    color: var(--text-muted);
+}
+
+.emptyText {
+    color: var(--text-muted);
+    font-size: 16px;
+}

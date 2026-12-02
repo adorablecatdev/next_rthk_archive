@@ -2,7 +2,7 @@
 // It never touches audio or RTHK requests (cross-origin) and never caches the API.
 
 const CACHE = 'rthk-shell-v1';
-const SHELL = ['/', '/pages/selectProgram', '/pages/bookmark', '/pages/instruction', '/image/rthk_logo.png', '/icons/icon-192.png'];
+const SHELL = ['/', '/pages/selectProgram', '/pages/bookmark', '/pages/history', '/pages/instruction', '/image/rthk_logo.png', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) =>
 {

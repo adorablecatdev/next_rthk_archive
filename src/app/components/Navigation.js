@@ -5,6 +5,7 @@ import * as Icon from 'react-bootstrap-icons';
 const LINKS = [
     { id: 'selectProgram', href: '/pages/selectProgram', label: '節目', icon: Icon.Broadcast },
     { id: 'bookmark', href: '/pages/bookmark', label: '收藏', icon: Icon.Bookmark },
+    { id: 'history', href: '/pages/history', label: '記錄', icon: Icon.ClockHistory },
     { id: 'instruction', href: '/pages/instruction', label: '教學', icon: Icon.QuestionCircle },
 ];
 

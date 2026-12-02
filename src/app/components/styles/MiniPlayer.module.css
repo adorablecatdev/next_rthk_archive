@@ -118,69 +118,6 @@
     text-align: right;
 }
 
-.rateBtn {
-    min-width: 40px;
-    height: 32px;
-    margin: 0 2px;
-    padding: 0 6px;
-    border: 0;
-    border-radius: 16px;
-    background: var(--surface-muted);
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-}
-
-.rateWrap {
-    position: relative;
-}
-
-/* opens upwards: the player sits at the bottom of the screen */
-.rateMenu {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 10px);
-    z-index: 1;
-    min-width: 150px;
-    padding: 4px;
-    display: flex;
-    flex-direction: column;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
-}
-
-.rateItem {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    height: 36px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-    text-align: left;
-    cursor: pointer;
-}
-
-.rateItem:hover {
-    background: var(--surface-muted);
-}
-
-.rateDivider {
-    height: 1px;
-    margin: 4px 6px;
-    background: var(--border);
-}
-
 /* sensitivity of the music detector: 5 steps */
 .sensitivity {
     padding: 2px 12px 6px;
@@ -245,9 +182,119 @@
     opacity: 0.7;
 }
 
-.rateItemOn {
+/* speed and running timer, shown after the episode name so they are visible while the panel is folded */
+.meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 8px;
     color: var(--accent-text);
     font-weight: 600;
+}
+
+/* settings panel: opens below the seek bar and pushes the player up (the player is anchored to the bottom) */
+.panel {
+    max-height: 60vh;
+    margin-top: 10px;
+    padding-top: 10px;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+}
+
+.section + .section {
+    margin-top: 14px;
+}
+
+.sectionHead {
+    margin-bottom: 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.chips {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip {
+    min-width: 52px;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--surface-muted);
+    color: var(--text);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.chipOn {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 600;
+}
+
+.toggle {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 36px;
+    margin-top: 8px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.toggle:hover {
+    background: var(--surface-muted);
+}
+
+.toggleOn {
+    color: var(--accent-text);
+    font-weight: 600;
+}
+
+.timerRunning {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    color: var(--accent-text);
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.timerCancel {
+    height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--surface-muted);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.timerNote {
+    padding: 0 12px;
+    color: var(--text-muted);
+    font-size: 12px;
 }
 
 .seek {
